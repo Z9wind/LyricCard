@@ -350,6 +350,7 @@ public class MainActivity extends Activity {
         addCreditEntry(credit, "GKD", "https://github.com/gkd-kit/gkd");
         addCreditEntry(credit, "LyricProvider", "https://github.com/tomakino/LyricProvider");
         addCreditEntry(credit, "QPlayer", "https://github.com/TIMER-err/qplayer");
+        addCreditEntry(credit, "Material Design 3", "https://m3.material.io/");
 
         LinearLayout actions = card(root);
         addButton(actions, "检查更新", new View.OnClickListener() {

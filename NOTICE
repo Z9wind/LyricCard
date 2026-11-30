@@ -27,8 +27,15 @@ Copyright 2026 LyricCard contributors
 5. QPlayer
    Apache License 2.0
    https://github.com/TIMER-err/qplayer
-   参考内容：悬浮歌词背景由封面取色派生低饱和 surface / 描边（Material tonal）的配色思路。
+   参考内容：
+   - 悬浮歌词背景由封面取色派生低饱和 surface / outline 的配色思路；
+   - 描边不透明度取 63% 的默认数值；
+   - 随播放律动的音频线条视觉形式。
 
-说明：以上项目仅作思路与样式参考，本项目为独立实现，未复制其源代码。
+6. Material Design 3（Material You）
+   https://m3.material.io/
+   参考内容：色调（tone）分层与表面色、描边色的明度映射思路。
+
+说明：以上项目仅作思路与样式参考，本项目为独立实现，未复制其源代码或资源文件。
 LyricProvider 是可选的运行依赖（插件），不包含在本仓库中。
 GKD 采用 GPL-3.0，如需将其代码并入本项目，请遵守 GPL-3.0 的相应条款。
