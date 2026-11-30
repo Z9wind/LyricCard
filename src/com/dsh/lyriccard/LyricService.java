@@ -43,16 +43,6 @@ public class LyricService extends Service {
             R.layout.widget_lyric_c0, R.layout.widget_lyric_c1, R.layout.widget_lyric_c2, R.layout.widget_lyric_c3, R.layout.widget_lyric_c4, R.layout.widget_lyric_c5, R.layout.widget_lyric_c6, R.layout.widget_lyric_c7, R.layout.widget_lyric_c8, R.layout.widget_lyric_c9, R.layout.widget_lyric_c10, R.layout.widget_lyric_c11, R.layout.widget_lyric_c12, R.layout.widget_lyric_c13, R.layout.widget_lyric_c14, R.layout.widget_lyric_c15, R.layout.widget_lyric_c16, R.layout.widget_lyric_c17, R.layout.widget_lyric_c18, R.layout.widget_lyric_c19, R.layout.widget_lyric_c20, R.layout.widget_lyric_c21, R.layout.widget_lyric_c22, R.layout.widget_lyric_c23, R.layout.widget_lyric_c24, R.layout.widget_lyric_c25, R.layout.widget_lyric_c26, R.layout.widget_lyric_c27, R.layout.widget_lyric_c28, R.layout.widget_lyric_c29, R.layout.widget_lyric_c30, R.layout.widget_lyric_c31, R.layout.widget_lyric_c32, R.layout.widget_lyric_c33, R.layout.widget_lyric_c34, R.layout.widget_lyric_c35, R.layout.widget_lyric_c36, R.layout.widget_lyric_c37, R.layout.widget_lyric_c38, R.layout.widget_lyric_c39, R.layout.widget_lyric_c40, R.layout.widget_lyric_c41, R.layout.widget_lyric_c42, R.layout.widget_lyric_c43, R.layout.widget_lyric_c44, R.layout.widget_lyric_c45, R.layout.widget_lyric_c46, R.layout.widget_lyric_c47, R.layout.widget_lyric_c48, R.layout.widget_lyric_c49, R.layout.widget_lyric_c50, R.layout.widget_lyric_c51, R.layout.widget_lyric_c52, R.layout.widget_lyric_c53, R.layout.widget_lyric_c54, R.layout.widget_lyric_c55, R.layout.widget_lyric_c56, R.layout.widget_lyric_c57, R.layout.widget_lyric_c58, R.layout.widget_lyric_c59, R.layout.widget_lyric_c60, R.layout.widget_lyric_c61, R.layout.widget_lyric_c62, R.layout.widget_lyric_c63, R.layout.widget_lyric_c64, R.layout.widget_lyric_c65, R.layout.widget_lyric_c66, R.layout.widget_lyric_c67, R.layout.widget_lyric_c68, R.layout.widget_lyric_c69, R.layout.widget_lyric_c70, R.layout.widget_lyric_c71, R.layout.widget_lyric_c72, R.layout.widget_lyric_c73, R.layout.widget_lyric_c74, R.layout.widget_lyric_c75, R.layout.widget_lyric_c76, R.layout.widget_lyric_c77, R.layout.widget_lyric_c78, R.layout.widget_lyric_c79, R.layout.widget_lyric_c80, R.layout.widget_lyric_c81, R.layout.widget_lyric_c82, R.layout.widget_lyric_c83, R.layout.widget_lyric_c84, R.layout.widget_lyric_c85, R.layout.widget_lyric_c86, R.layout.widget_lyric_c87, R.layout.widget_lyric_c88, R.layout.widget_lyric_c89, R.layout.widget_lyric_c90, R.layout.widget_lyric_c91, R.layout.widget_lyric_c92, R.layout.widget_lyric_c93, R.layout.widget_lyric_c94, R.layout.widget_lyric_c95, R.layout.widget_lyric_c96, R.layout.widget_lyric_c97, R.layout.widget_lyric_c98, R.layout.widget_lyric_c99, R.layout.widget_lyric_c100, R.layout.widget_lyric_c101, R.layout.widget_lyric_c102, R.layout.widget_lyric_c103, R.layout.widget_lyric_c104, R.layout.widget_lyric_c105, R.layout.widget_lyric_c106, R.layout.widget_lyric_c107, R.layout.widget_lyric_c108, R.layout.widget_lyric_c109, R.layout.widget_lyric_c110, R.layout.widget_lyric_c111, R.layout.widget_lyric_c112, R.layout.widget_lyric_c113, R.layout.widget_lyric_c114, R.layout.widget_lyric_c115, R.layout.widget_lyric_c116, R.layout.widget_lyric_c117, R.layout.widget_lyric_c118, R.layout.widget_lyric_c119, R.layout.widget_lyric_c120, R.layout.widget_lyric_c121, R.layout.widget_lyric_c122, R.layout.widget_lyric_c123, R.layout.widget_lyric_c124, R.layout.widget_lyric_c125, R.layout.widget_lyric_c126, R.layout.widget_lyric_c127
     };
 
-    private static final int[] WIDGET_IT = {
-            R.layout.widget_lyric_it_c0, R.layout.widget_lyric_it_c1, R.layout.widget_lyric_it_c2, R.layout.widget_lyric_it_c3, R.layout.widget_lyric_it_c4, R.layout.widget_lyric_it_c5, R.layout.widget_lyric_it_c6, R.layout.widget_lyric_it_c7, R.layout.widget_lyric_it_c8, R.layout.widget_lyric_it_c9, R.layout.widget_lyric_it_c10, R.layout.widget_lyric_it_c11, R.layout.widget_lyric_it_c12, R.layout.widget_lyric_it_c13, R.layout.widget_lyric_it_c14, R.layout.widget_lyric_it_c15, R.layout.widget_lyric_it_c16, R.layout.widget_lyric_it_c17, R.layout.widget_lyric_it_c18, R.layout.widget_lyric_it_c19, R.layout.widget_lyric_it_c20, R.layout.widget_lyric_it_c21, R.layout.widget_lyric_it_c22, R.layout.widget_lyric_it_c23, R.layout.widget_lyric_it_c24, R.layout.widget_lyric_it_c25, R.layout.widget_lyric_it_c26, R.layout.widget_lyric_it_c27, R.layout.widget_lyric_it_c28, R.layout.widget_lyric_it_c29, R.layout.widget_lyric_it_c30, R.layout.widget_lyric_it_c31, R.layout.widget_lyric_it_c32, R.layout.widget_lyric_it_c33, R.layout.widget_lyric_it_c34, R.layout.widget_lyric_it_c35, R.layout.widget_lyric_it_c36, R.layout.widget_lyric_it_c37, R.layout.widget_lyric_it_c38, R.layout.widget_lyric_it_c39, R.layout.widget_lyric_it_c40, R.layout.widget_lyric_it_c41, R.layout.widget_lyric_it_c42, R.layout.widget_lyric_it_c43, R.layout.widget_lyric_it_c44, R.layout.widget_lyric_it_c45, R.layout.widget_lyric_it_c46, R.layout.widget_lyric_it_c47, R.layout.widget_lyric_it_c48, R.layout.widget_lyric_it_c49, R.layout.widget_lyric_it_c50, R.layout.widget_lyric_it_c51, R.layout.widget_lyric_it_c52, R.layout.widget_lyric_it_c53, R.layout.widget_lyric_it_c54, R.layout.widget_lyric_it_c55, R.layout.widget_lyric_it_c56, R.layout.widget_lyric_it_c57, R.layout.widget_lyric_it_c58, R.layout.widget_lyric_it_c59, R.layout.widget_lyric_it_c60, R.layout.widget_lyric_it_c61, R.layout.widget_lyric_it_c62, R.layout.widget_lyric_it_c63, R.layout.widget_lyric_it_c64, R.layout.widget_lyric_it_c65, R.layout.widget_lyric_it_c66, R.layout.widget_lyric_it_c67, R.layout.widget_lyric_it_c68, R.layout.widget_lyric_it_c69, R.layout.widget_lyric_it_c70, R.layout.widget_lyric_it_c71, R.layout.widget_lyric_it_c72, R.layout.widget_lyric_it_c73, R.layout.widget_lyric_it_c74, R.layout.widget_lyric_it_c75, R.layout.widget_lyric_it_c76, R.layout.widget_lyric_it_c77, R.layout.widget_lyric_it_c78, R.layout.widget_lyric_it_c79, R.layout.widget_lyric_it_c80, R.layout.widget_lyric_it_c81, R.layout.widget_lyric_it_c82, R.layout.widget_lyric_it_c83, R.layout.widget_lyric_it_c84, R.layout.widget_lyric_it_c85, R.layout.widget_lyric_it_c86, R.layout.widget_lyric_it_c87, R.layout.widget_lyric_it_c88, R.layout.widget_lyric_it_c89, R.layout.widget_lyric_it_c90, R.layout.widget_lyric_it_c91, R.layout.widget_lyric_it_c92, R.layout.widget_lyric_it_c93, R.layout.widget_lyric_it_c94, R.layout.widget_lyric_it_c95, R.layout.widget_lyric_it_c96, R.layout.widget_lyric_it_c97, R.layout.widget_lyric_it_c98, R.layout.widget_lyric_it_c99, R.layout.widget_lyric_it_c100, R.layout.widget_lyric_it_c101, R.layout.widget_lyric_it_c102, R.layout.widget_lyric_it_c103, R.layout.widget_lyric_it_c104, R.layout.widget_lyric_it_c105, R.layout.widget_lyric_it_c106, R.layout.widget_lyric_it_c107, R.layout.widget_lyric_it_c108, R.layout.widget_lyric_it_c109, R.layout.widget_lyric_it_c110, R.layout.widget_lyric_it_c111, R.layout.widget_lyric_it_c112, R.layout.widget_lyric_it_c113, R.layout.widget_lyric_it_c114, R.layout.widget_lyric_it_c115, R.layout.widget_lyric_it_c116, R.layout.widget_lyric_it_c117, R.layout.widget_lyric_it_c118, R.layout.widget_lyric_it_c119, R.layout.widget_lyric_it_c120, R.layout.widget_lyric_it_c121, R.layout.widget_lyric_it_c122, R.layout.widget_lyric_it_c123, R.layout.widget_lyric_it_c124, R.layout.widget_lyric_it_c125, R.layout.widget_lyric_it_c126, R.layout.widget_lyric_it_c127
-    };
-    private static final int[] WIDGET_TI = {
-            R.layout.widget_lyric_ti_c0, R.layout.widget_lyric_ti_c1, R.layout.widget_lyric_ti_c2, R.layout.widget_lyric_ti_c3, R.layout.widget_lyric_ti_c4, R.layout.widget_lyric_ti_c5, R.layout.widget_lyric_ti_c6, R.layout.widget_lyric_ti_c7, R.layout.widget_lyric_ti_c8, R.layout.widget_lyric_ti_c9, R.layout.widget_lyric_ti_c10, R.layout.widget_lyric_ti_c11, R.layout.widget_lyric_ti_c12, R.layout.widget_lyric_ti_c13, R.layout.widget_lyric_ti_c14, R.layout.widget_lyric_ti_c15, R.layout.widget_lyric_ti_c16, R.layout.widget_lyric_ti_c17, R.layout.widget_lyric_ti_c18, R.layout.widget_lyric_ti_c19, R.layout.widget_lyric_ti_c20, R.layout.widget_lyric_ti_c21, R.layout.widget_lyric_ti_c22, R.layout.widget_lyric_ti_c23, R.layout.widget_lyric_ti_c24, R.layout.widget_lyric_ti_c25, R.layout.widget_lyric_ti_c26, R.layout.widget_lyric_ti_c27, R.layout.widget_lyric_ti_c28, R.layout.widget_lyric_ti_c29, R.layout.widget_lyric_ti_c30, R.layout.widget_lyric_ti_c31, R.layout.widget_lyric_ti_c32, R.layout.widget_lyric_ti_c33, R.layout.widget_lyric_ti_c34, R.layout.widget_lyric_ti_c35, R.layout.widget_lyric_ti_c36, R.layout.widget_lyric_ti_c37, R.layout.widget_lyric_ti_c38, R.layout.widget_lyric_ti_c39, R.layout.widget_lyric_ti_c40, R.layout.widget_lyric_ti_c41, R.layout.widget_lyric_ti_c42, R.layout.widget_lyric_ti_c43, R.layout.widget_lyric_ti_c44, R.layout.widget_lyric_ti_c45, R.layout.widget_lyric_ti_c46, R.layout.widget_lyric_ti_c47, R.layout.widget_lyric_ti_c48, R.layout.widget_lyric_ti_c49, R.layout.widget_lyric_ti_c50, R.layout.widget_lyric_ti_c51, R.layout.widget_lyric_ti_c52, R.layout.widget_lyric_ti_c53, R.layout.widget_lyric_ti_c54, R.layout.widget_lyric_ti_c55, R.layout.widget_lyric_ti_c56, R.layout.widget_lyric_ti_c57, R.layout.widget_lyric_ti_c58, R.layout.widget_lyric_ti_c59, R.layout.widget_lyric_ti_c60, R.layout.widget_lyric_ti_c61, R.layout.widget_lyric_ti_c62, R.layout.widget_lyric_ti_c63, R.layout.widget_lyric_ti_c64, R.layout.widget_lyric_ti_c65, R.layout.widget_lyric_ti_c66, R.layout.widget_lyric_ti_c67, R.layout.widget_lyric_ti_c68, R.layout.widget_lyric_ti_c69, R.layout.widget_lyric_ti_c70, R.layout.widget_lyric_ti_c71, R.layout.widget_lyric_ti_c72, R.layout.widget_lyric_ti_c73, R.layout.widget_lyric_ti_c74, R.layout.widget_lyric_ti_c75, R.layout.widget_lyric_ti_c76, R.layout.widget_lyric_ti_c77, R.layout.widget_lyric_ti_c78, R.layout.widget_lyric_ti_c79, R.layout.widget_lyric_ti_c80, R.layout.widget_lyric_ti_c81, R.layout.widget_lyric_ti_c82, R.layout.widget_lyric_ti_c83, R.layout.widget_lyric_ti_c84, R.layout.widget_lyric_ti_c85, R.layout.widget_lyric_ti_c86, R.layout.widget_lyric_ti_c87, R.layout.widget_lyric_ti_c88, R.layout.widget_lyric_ti_c89, R.layout.widget_lyric_ti_c90, R.layout.widget_lyric_ti_c91, R.layout.widget_lyric_ti_c92, R.layout.widget_lyric_ti_c93, R.layout.widget_lyric_ti_c94, R.layout.widget_lyric_ti_c95, R.layout.widget_lyric_ti_c96, R.layout.widget_lyric_ti_c97, R.layout.widget_lyric_ti_c98, R.layout.widget_lyric_ti_c99, R.layout.widget_lyric_ti_c100, R.layout.widget_lyric_ti_c101, R.layout.widget_lyric_ti_c102, R.layout.widget_lyric_ti_c103, R.layout.widget_lyric_ti_c104, R.layout.widget_lyric_ti_c105, R.layout.widget_lyric_ti_c106, R.layout.widget_lyric_ti_c107, R.layout.widget_lyric_ti_c108, R.layout.widget_lyric_ti_c109, R.layout.widget_lyric_ti_c110, R.layout.widget_lyric_ti_c111, R.layout.widget_lyric_ti_c112, R.layout.widget_lyric_ti_c113, R.layout.widget_lyric_ti_c114, R.layout.widget_lyric_ti_c115, R.layout.widget_lyric_ti_c116, R.layout.widget_lyric_ti_c117, R.layout.widget_lyric_ti_c118, R.layout.widget_lyric_ti_c119, R.layout.widget_lyric_ti_c120, R.layout.widget_lyric_ti_c121, R.layout.widget_lyric_ti_c122, R.layout.widget_lyric_ti_c123, R.layout.widget_lyric_ti_c124, R.layout.widget_lyric_ti_c125, R.layout.widget_lyric_ti_c126, R.layout.widget_lyric_ti_c127
-    };
-    private static final int[] WIDGET_AI = {
-            R.layout.widget_lyric_ai_c0, R.layout.widget_lyric_ai_c1, R.layout.widget_lyric_ai_c2, R.layout.widget_lyric_ai_c3, R.layout.widget_lyric_ai_c4, R.layout.widget_lyric_ai_c5, R.layout.widget_lyric_ai_c6, R.layout.widget_lyric_ai_c7, R.layout.widget_lyric_ai_c8, R.layout.widget_lyric_ai_c9, R.layout.widget_lyric_ai_c10, R.layout.widget_lyric_ai_c11, R.layout.widget_lyric_ai_c12, R.layout.widget_lyric_ai_c13, R.layout.widget_lyric_ai_c14, R.layout.widget_lyric_ai_c15, R.layout.widget_lyric_ai_c16, R.layout.widget_lyric_ai_c17, R.layout.widget_lyric_ai_c18, R.layout.widget_lyric_ai_c19, R.layout.widget_lyric_ai_c20, R.layout.widget_lyric_ai_c21, R.layout.widget_lyric_ai_c22, R.layout.widget_lyric_ai_c23, R.layout.widget_lyric_ai_c24, R.layout.widget_lyric_ai_c25, R.layout.widget_lyric_ai_c26, R.layout.widget_lyric_ai_c27, R.layout.widget_lyric_ai_c28, R.layout.widget_lyric_ai_c29, R.layout.widget_lyric_ai_c30, R.layout.widget_lyric_ai_c31, R.layout.widget_lyric_ai_c32, R.layout.widget_lyric_ai_c33, R.layout.widget_lyric_ai_c34, R.layout.widget_lyric_ai_c35, R.layout.widget_lyric_ai_c36, R.layout.widget_lyric_ai_c37, R.layout.widget_lyric_ai_c38, R.layout.widget_lyric_ai_c39, R.layout.widget_lyric_ai_c40, R.layout.widget_lyric_ai_c41, R.layout.widget_lyric_ai_c42, R.layout.widget_lyric_ai_c43, R.layout.widget_lyric_ai_c44, R.layout.widget_lyric_ai_c45, R.layout.widget_lyric_ai_c46, R.layout.widget_lyric_ai_c47, R.layout.widget_lyric_ai_c48, R.layout.widget_lyric_ai_c49, R.layout.widget_lyric_ai_c50, R.layout.widget_lyric_ai_c51, R.layout.widget_lyric_ai_c52, R.layout.widget_lyric_ai_c53, R.layout.widget_lyric_ai_c54, R.layout.widget_lyric_ai_c55, R.layout.widget_lyric_ai_c56, R.layout.widget_lyric_ai_c57, R.layout.widget_lyric_ai_c58, R.layout.widget_lyric_ai_c59, R.layout.widget_lyric_ai_c60, R.layout.widget_lyric_ai_c61, R.layout.widget_lyric_ai_c62, R.layout.widget_lyric_ai_c63, R.layout.widget_lyric_ai_c64, R.layout.widget_lyric_ai_c65, R.layout.widget_lyric_ai_c66, R.layout.widget_lyric_ai_c67, R.layout.widget_lyric_ai_c68, R.layout.widget_lyric_ai_c69, R.layout.widget_lyric_ai_c70, R.layout.widget_lyric_ai_c71, R.layout.widget_lyric_ai_c72, R.layout.widget_lyric_ai_c73, R.layout.widget_lyric_ai_c74, R.layout.widget_lyric_ai_c75, R.layout.widget_lyric_ai_c76, R.layout.widget_lyric_ai_c77, R.layout.widget_lyric_ai_c78, R.layout.widget_lyric_ai_c79, R.layout.widget_lyric_ai_c80, R.layout.widget_lyric_ai_c81, R.layout.widget_lyric_ai_c82, R.layout.widget_lyric_ai_c83, R.layout.widget_lyric_ai_c84, R.layout.widget_lyric_ai_c85, R.layout.widget_lyric_ai_c86, R.layout.widget_lyric_ai_c87, R.layout.widget_lyric_ai_c88, R.layout.widget_lyric_ai_c89, R.layout.widget_lyric_ai_c90, R.layout.widget_lyric_ai_c91, R.layout.widget_lyric_ai_c92, R.layout.widget_lyric_ai_c93, R.layout.widget_lyric_ai_c94, R.layout.widget_lyric_ai_c95, R.layout.widget_lyric_ai_c96, R.layout.widget_lyric_ai_c97, R.layout.widget_lyric_ai_c98, R.layout.widget_lyric_ai_c99, R.layout.widget_lyric_ai_c100, R.layout.widget_lyric_ai_c101, R.layout.widget_lyric_ai_c102, R.layout.widget_lyric_ai_c103, R.layout.widget_lyric_ai_c104, R.layout.widget_lyric_ai_c105, R.layout.widget_lyric_ai_c106, R.layout.widget_lyric_ai_c107, R.layout.widget_lyric_ai_c108, R.layout.widget_lyric_ai_c109, R.layout.widget_lyric_ai_c110, R.layout.widget_lyric_ai_c111, R.layout.widget_lyric_ai_c112, R.layout.widget_lyric_ai_c113, R.layout.widget_lyric_ai_c114, R.layout.widget_lyric_ai_c115, R.layout.widget_lyric_ai_c116, R.layout.widget_lyric_ai_c117, R.layout.widget_lyric_ai_c118, R.layout.widget_lyric_ai_c119, R.layout.widget_lyric_ai_c120, R.layout.widget_lyric_ai_c121, R.layout.widget_lyric_ai_c122, R.layout.widget_lyric_ai_c123, R.layout.widget_lyric_ai_c124, R.layout.widget_lyric_ai_c125, R.layout.widget_lyric_ai_c126, R.layout.widget_lyric_ai_c127
-    };
-
     private static volatile int sizeW = 0, sizeH = 0;
     private volatile boolean isForeground = false;
     private String lastCur = "";
@@ -137,10 +127,41 @@ public class LyricService extends Service {
                     .registerOnSharedPreferenceChangeListener(new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
                         @Override public void onSharedPreferenceChanged(android.content.SharedPreferences sp, String key) {
                             lastPushKey = "";
+                            lastCap = -1;
+                            // 对齐方式要立刻跟着动，不能等下一个 250ms tick
+                            if ("cover_color".equals(key)) {
+                                audioHandler.post(new Runnable() {
+                                    @Override public void run() {
+                                        try { updateAudioLine(true); } catch (Throwable ignored) {}
+                                    }
+                                });
+                            }
+                            if (key != null && key.startsWith("audio_line_")) {
+                                audioHandler.post(new Runnable() {
+                                    @Override public void run() {
+                                        try { updateAudioLine(true); } catch (Throwable ignored) {}
+                                    }
+                                });
+                            }
+                            if ("align".equals(key)) {
+                                main.post(new Runnable() {
+                                    @Override public void run() {
+                                        try {
+                                            lastPushKey = "";
+                                            pushWidget(lastPos);
+                                        } catch (Throwable ignored) {}
+                                    }
+                                });
+                            }
                         }
                     });
         } catch (Throwable ignored) {}
         startLauncherWatcher();
+        // 音频线动画放到独立后台线程，避免每 40ms 画图拖住主线程
+        audioThread = new android.os.HandlerThread("lyric-audio-line");
+        audioThread.start();
+        audioHandler = new android.os.Handler(audioThread.getLooper());
+        audioHandler.postDelayed(audioTick, 200);
         try {
             android.content.IntentFilter rf = new android.content.IntentFilter("com.dsh.lyriccard.REFRESH");
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(refreshReceiver, rf, Context.RECEIVER_EXPORTED);
@@ -330,7 +351,7 @@ public class LyricService extends Service {
     };
 
     /** 日志已关闭，避免占用存储和内存。 */
-    private void dbg(String msg) {}
+    private void dbg(String msg) { android.util.Log.i("LyricDebug", msg); }
 
     private void registerSizeReceiver() {
         try {
@@ -338,6 +359,14 @@ public class LyricService extends Service {
                 @Override public void onReceive(Context c, Intent i) {
                     sizeW = i.getIntExtra("w", 0);
                     sizeH = i.getIntExtra("h", 0);
+                    // 卡片尺寸变了要按新宽度重排音频线条数，避免整体被拉伸
+                    if (audioHandler != null) {
+                        audioHandler.post(new Runnable() {
+                            @Override public void run() {
+                                try { updateAudioLine(true); } catch (Throwable ignored) {}
+                            }
+                        });
+                    }
                     android.util.Log.i("LyricCardSize", "recv=" + sizeW + "x" + sizeH);
                 }
             };
@@ -354,6 +383,15 @@ public class LyricService extends Service {
                 while (running) {
                     try {
                         android.content.SharedPreferences ps = getSharedPreferences("settings", MODE_PRIVATE);
+                        // root 下每 60 秒检查一次无障碍是否被系统关掉，静默补回
+                        if (ps.getBoolean("auto_a11y_root", true)) {
+                            long nowA = SystemClock.elapsedRealtime();
+                            if (nowA - lastA11yCheck > 60000) {
+                                lastA11yCheck = nowA;
+                                if (rootState == -1) rootState = checkRoot();
+                                if (rootState == 1) A11yHelper.ensureEnabled();
+                            }
+                        }
                         boolean useRoot = ps.getBoolean("pause_root", false);
                         boolean useUsage = ps.getBoolean("pause_usage", false);
                         if (useRoot) {
@@ -465,6 +503,16 @@ public class LyricService extends Service {
     private volatile boolean launcherFg = true;
     private volatile int rootState = -1; // -1 未检测, 0 无, 1 有
     private long lastRootCheck = 0;
+    private String lastBgKey = "";
+    private int lastItalicMode = -1;
+    private boolean lastNeutral = false;
+    private int lastLayoutId = 0;
+    private volatile int lastPlayState = android.media.session.PlaybackState.STATE_NONE;
+    private float[] audioAmps;
+    private float[] audioTargets;
+    private android.graphics.Bitmap bgBitmap;
+    private String lastBgSetKey = "";
+    private long lastA11yCheck = 0;
     private volatile long readingAt = 0;
 
     private static final class Snapshot {
@@ -550,6 +598,7 @@ public class LyricService extends Service {
         String t = snap.t, a = snap.a;
         long pos = snap.pos;
         int st = snap.st;
+        lastPlayState = st;
         String lyricInfo = snap.lyricInfo;
         providerLine = snap.providerLine;
         android.graphics.Bitmap art = snap.art;
@@ -584,7 +633,8 @@ public class LyricService extends Service {
                 int color = Lyric.dominantColor(art);
                 if (color != 0) {
                     glowColor = color;
-                    getSharedPreferences("settings", MODE_PRIVATE).edit().putInt("cover_color", color).apply();
+                    getSharedPreferences("settings", MODE_PRIVATE).edit()
+                            .putInt("cover_color", color).apply();
                     try {
                         Intent ci = new Intent("com.dsh.lyriccard.COLOR");
                         ci.setPackage("com.android.launcher");
@@ -598,7 +648,8 @@ public class LyricService extends Service {
         long dbgNow = SystemClock.elapsedRealtime();
         if (dbgNow - lastDbgAt > 5000) {
             lastDbgAt = dbgNow;
-            dbg("state t=" + t + " a=" + a + " infoLen=" + (lyricInfo == null ? -1 : lyricInfo.length())
+            dbg("colorMode=" + colorMode + " glow=" + Integer.toHexString(glowColor)
+                    + " t=" + t + " infoLen=" + (lyricInfo == null ? -1 : lyricInfo.length())
                     + " bridge=" + (bridgeLyric == null ? 0 : bridgeLyric.lines.size()) + "/" + (bridge.isConnected() ? 1 : 0));
         }
         String key = t + "\u0001" + a + "\u0001" + (lyricInfo == null ? "" : lyricInfo.hashCode());
@@ -753,6 +804,185 @@ public class LyricService extends Service {
         return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
+    private static final int[][] LYRIC_TEXT_COLORS = {
+            {R.id.title, 0xE6FFFFFF},
+            {R.id.artist, 0xB3FFFFFF},
+            {R.id.line_prev16, 0x1FFFFFFF},
+            {R.id.line_prev15, 0x1FFFFFFF},
+            {R.id.line_prev14, 0x1FFFFFFF},
+            {R.id.line_prev13, 0x1FFFFFFF},
+            {R.id.line_prev12, 0x1FFFFFFF},
+            {R.id.line_prev11, 0x1FFFFFFF},
+            {R.id.line_prev10, 0x1FFFFFFF},
+            {R.id.line_prev9, 0x1FFFFFFF},
+            {R.id.line_prev8, 0x26FFFFFF},
+            {R.id.line_prev7, 0x26FFFFFF},
+            {R.id.line_prev6, 0x26FFFFFF},
+            {R.id.line_prev5, 0x26FFFFFF},
+            {R.id.line_prev4, 0x33FFFFFF},
+            {R.id.line_prev3, 0x59FFFFFF},
+            {R.id.line_prev2, 0x73FFFFFF},
+            {R.id.line_prev, 0xB3FFFFFF},
+            {R.id.glow_a, 0x32FFFFFF},
+            {R.id.text_a, 0xFFFFFFFF},
+            {R.id.glow_b, 0x32FFFFFF},
+            {R.id.text_b, 0xFFFFFFFF},
+            {R.id.line_trans, 0xFFFFFFFF},
+            {R.id.line_trans_plain, 0xFFFFFFFF},
+            {R.id.line_next, 0xB3FFFFFF},
+            {R.id.line_next2, 0x73FFFFFF},
+            {R.id.line_next3, 0x59FFFFFF},
+            {R.id.line_next4, 0x33FFFFFF},
+            {R.id.line_next5, 0x26FFFFFF},
+            {R.id.line_next6, 0x26FFFFFF},
+            {R.id.line_next7, 0x26FFFFFF},
+            {R.id.line_next8, 0x26FFFFFF},
+            {R.id.line_next9, 0x1FFFFFFF},
+            {R.id.line_next10, 0x1FFFFFFF},
+            {R.id.line_next11, 0x1FFFFFFF},
+            {R.id.line_next12, 0x1FFFFFFF},
+            {R.id.line_next13, 0x1FFFFFFF},
+            {R.id.line_next14, 0x1FFFFFFF},
+            {R.id.line_next15, 0x1FFFFFFF},
+            {R.id.line_next16, 0x1FFFFFFF},
+    };
+
+    private int readSystemAccent() {
+        int[] ids = {
+                android.R.color.system_accent1_200,
+                android.R.color.system_accent1_400,
+                android.R.color.system_accent1_100,
+                android.R.color.system_accent1_500
+        };
+        for (int id : ids) {
+            try {
+                int c = getColor(id);
+                if ((c >>> 24) != 0) return c;
+            } catch (Throwable ignored) {}
+        }
+        return 0xFFFFD68A;
+    }
+
+    private android.os.HandlerThread audioThread;
+    private android.os.Handler audioHandler;
+    private final Runnable audioTick = new Runnable() {
+        @Override public void run() {
+            try { updateAudioLine(); } catch (Throwable ignored) {}
+            audioHandler.postDelayed(this, 40);
+        }
+    };
+
+    private void updateAudioLine() { updateAudioLine(false); }
+
+    private void updateAudioLine(boolean force) {
+        android.content.SharedPreferences sp = getSharedPreferences("settings", MODE_PRIVATE);
+        if (!sp.getBoolean("audio_line_on", false)) return;
+        if (sp.getBoolean("compact", false)) return; // 紧凑模式不显示音频线
+        // 与歌词刷新用同一套可见性判断，避免只依赖广播导致切屏后永久停住
+        boolean pauseRoot2 = sp.getBoolean("pause_root", false);
+        boolean pauseUsage2 = sp.getBoolean("pause_usage", false);
+        boolean visible2 = true;
+        if (pauseRoot2) {
+            long nowV2 = SystemClock.elapsedRealtime();
+            visible2 = (VisibilityService.lastEventAt > 0
+                    && nowV2 - VisibilityService.lastEventAt < 15000)
+                    ? VisibilityService.lspVisible : launcherFg;
+        } else if (pauseUsage2) {
+            visible2 = launcherFg;
+        }
+        if (!force && !visible2) return;
+        int pst2 = lastPlayState;
+        boolean playing2 = pst2 == android.media.session.PlaybackState.STATE_PLAYING
+                || pst2 == android.media.session.PlaybackState.STATE_BUFFERING
+                || pst2 == android.media.session.PlaybackState.STATE_CONNECTING;
+        if (!force && !playing2 && !sp.getBoolean("audio_line_always", false)) return;
+        AppWidgetManager mgr = AppWidgetManager.getInstance(this);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(this, LyricWidgetProvider.class));
+        if (ids == null || ids.length == 0) return;
+        float density = getResources().getDisplayMetrics().density;
+        // 宽度下限 300dp：和重装后的默认值一致，避免缩卡时用偏小的宽度把线拉伸变粗
+        float wDp = sizeW > 0 ? Math.max(sizeW / density, 300f) : 300f;
+        int lenPct = Math.max(10, Math.min(100, sp.getInt("audio_line_length", 100)));
+        int aw = Math.max(60, Math.round(wDp * density) - padPx("pad_left") - padPx("pad_right"));
+        int thickDp = Math.max(1, Math.min(8, sp.getInt("audio_line_thickness", 3)));
+        int audioStyle = Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0)));
+        // 封面取色直接读缓存的封面主色，不再复用 glowColor，避免和「发光行取色」联动
+        int baseColor = audioStyle <= 1 ? readSystemAccent()
+                : getSharedPreferences("settings", MODE_PRIVATE)
+                .getInt("cover_color", 0xFFFFD68A);
+        boolean deep = (audioStyle == 1 || audioStyle == 3);
+        if (deep) {
+            float[] hsv = new float[3];
+            android.graphics.Color.colorToHSV(baseColor | 0xFF000000, hsv);
+            baseColor = android.graphics.Color.HSVToColor(new float[]{
+                    hsv[0], Math.min(1f, hsv[1] + 0.1f), 0.45f});
+        }
+        int color = baseColor | 0xFF000000;
+        // Material 式色调映射：保留色相，按当前背景深浅指定明度档
+        if (!deep) {
+            boolean darkBg = (sp.getBoolean("bg", true) && !sp.getBoolean("bg_tinted", false))
+                    || (sp.getBoolean("bg_tinted", false) && sp.getBoolean("bg_tint_dark", false));
+            float[] ch = new float[3];
+            android.graphics.Color.colorToHSV(color, ch);
+            // 只保证下限，原本就亮的封面保持原亮度，不会被压暗
+            ch[2] = Math.max(ch[2], darkBg ? 0.85f : 0.75f);
+            // 只有本来就有颜色的封面才提饱和度；灰封面保持中性，避免被拉到红色
+            if (ch[1] > 0.15f) ch[1] = Math.max(0.35f, Math.min(1f, ch[1]));
+            color = android.graphics.Color.HSVToColor(ch);
+        }
+        int layerH = Math.round(14 * density);
+        int bitmapW = Math.max(80, aw / 2);
+        // 条数按实际可见宽度算，保证条宽和间隙不随长度变化而变细
+        int visibleW = Math.max(30, bitmapW * lenPct / 100);
+        float thickPx2 = Math.max(1.2f, thickDp * density / 2f * 1.15f);
+        int bars = Math.max(8, (int) (visibleW / (thickPx2 * 1.75f)));
+        // 每个条的目标幅度随机挑，再平滑逼近，避免规律正弦感
+        if (audioAmps == null || audioAmps.length != bars) {
+            audioAmps = new float[bars];
+            audioTargets = new float[bars];
+            for (int i = 0; i < bars; i++) {
+                audioAmps[i] = (float) Math.random();
+                audioTargets[i] = (float) Math.random();
+            }
+        }
+        for (int i = 0; i < bars; i++) {
+            if (Math.random() < 0.12) audioTargets[i] = (float) Math.random();
+            audioAmps[i] += (audioTargets[i] - audioAmps[i]) * 0.28f;
+        }
+        int audioAlign = Math.max(0, Math.min(2, sp.getInt("align", 1)));
+        int maxHeightDp = Math.max(4, Math.min(20, sp.getInt("audio_line_height", 14)));
+        int tier = maxHeightDp <= 4 ? 4 : maxHeightDp <= 8 ? 8 : maxHeightDp <= 12 ? 12
+                : maxHeightDp <= 14 ? 14 : 20;
+        int tierId = tier == 4 ? R.id.audio_line_h4 : tier == 8 ? R.id.audio_line_h8
+                : tier == 12 ? R.id.audio_line_h12
+                : tier == 14 ? R.id.audio_line_h14 : R.id.audio_line_h20;
+        int tierPx = Math.round(tier * density);
+        android.graphics.Bitmap b = AudioLineRenderer.render(
+                bitmapW, tierPx, thickPx2, color, audioAmps,
+                lenPct, audioAlign, maxHeightDp * density);
+        if (b == null) return;
+        try {
+            RemoteViews rv = new RemoteViews(getPackageName(),
+                    lastLayoutId != 0 ? lastLayoutId : R.layout.widget_lyric);
+            rv.setImageViewBitmap(tierId, b);
+            int[] allTiers = {R.id.audio_line_h4, R.id.audio_line_h8, R.id.audio_line_h12, R.id.audio_line_h14, R.id.audio_line_h20};
+            for (int tid : allTiers) rv.setViewVisibility(tid, tid == tierId ? View.VISIBLE : View.GONE);
+            mgr.partiallyUpdateAppWidget(ids, rv);
+        } catch (Throwable ignored) {}
+    }
+
+    private CharSequence italic(CharSequence text, boolean on) {
+        if (!on || text == null || text.length() == 0) return text;
+        try {
+            android.text.SpannableString ss = new android.text.SpannableString(text);
+            ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.ITALIC),
+                    0, ss.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return ss;
+        } catch (Throwable t) {
+            return text;
+        }
+    }
+
     private int padPx(String key) {
         int def = "pad_bottom".equals(key) ? 4 : 14;
         return Math.round(getSharedPreferences("settings", MODE_PRIVATE).getInt(key, def)
@@ -762,8 +992,26 @@ public class LyricService extends Service {
     private String lastPushKey = "";
 
     private void pushWidget(long pos) {
+        // 把外观设置也纳入缓存键：任何一项变化都必须重新推送，否则会出现「拖了滑块没反应」
+        android.content.SharedPreferences csp = getSharedPreferences("settings", MODE_PRIVATE);
         String cacheKey = pos / 1000 + "|" + title + "|" + artist + "|" + glowColor
-                + "|" + (lyric == null ? -1 : lyric.indexAt(pos)) + "|" + lyricKey;
+                + "|" + (lyric == null ? -1 : lyric.indexAt(pos)) + "|" + lyricKey
+                + "|" + csp.getInt("pad_top", 14) + "," + csp.getInt("pad_bottom", 4)
+                + "," + csp.getInt("pad_left", 14) + "," + csp.getInt("pad_right", 14)
+                + "|" + csp.getInt("corner_radius", 20) + "|" + csp.getInt("bg_alpha", 35)
+                + "|" + csp.getInt("border_width", 1)
+                + "|" + csp.getInt("border_alpha", 63) + "|" + csp.getInt("row_offset", 5)
+                + "|" + csp.getInt("artist_gap", 8)
+                + "|" + csp.getInt("title_alpha", 100) + "|" + csp.getInt("artist_alpha", 100)
+                + "|" + csp.getInt("empty_title_alpha", 100) + "|" + csp.getInt("empty_content_alpha", 100)
+                + "|" + csp.getInt("line_spacing", 100)
+                + "|" + csp.getInt("lyric_prev_scale", 100) + "|" + csp.getInt("lyric_cur_scale", 100)
+                + "|" + csp.getInt("lyric_trans_scale", 100) + "|" + csp.getInt("lyric_next_scale", 100)
+                + "|" + csp.getBoolean("lyric_base_dark", false)
+                + "|" + csp.getInt("lyric_color_style", 0)
+
+                + "|" + csp.getBoolean("bg", true) + "|" + csp.getBoolean("bg_tinted", false)
+                + "|" + csp.getBoolean("bg_tint_dark", false) + "|" + csp.getBoolean("bg_tint_light", false);
         if (cacheKey.equals(lastPushKey)) return;
         lastPushKey = cacheKey;
         AppWidgetManager mgr = AppWidgetManager.getInstance(this);
@@ -809,7 +1057,19 @@ public class LyricService extends Service {
         int hueIndex = neutralColor ? -1 : Math.max(0, Math.min(127, (int) (hsv[0] * 128f / 360f)));
         int padKey = (padPx("pad_left") * 31 + padPx("pad_top")) * 31 + padPx("pad_right");
         padKey = padKey * 31 + padPx("pad_bottom");
-        boolean layoutChanged = hueIndex != lastHueIndex || padKey != lastPadKey;
+        int italicFlags = getSharedPreferences("settings", MODE_PRIVATE).getInt("italic_flags",
+                getSharedPreferences("settings", MODE_PRIVATE).getInt("italic_mode", 0));
+        boolean itTitle = (italicFlags & 1) != 0;
+        boolean itArtist = (italicFlags & 2) != 0;
+        boolean itContent = (italicFlags & 8) != 0;
+        boolean itCurrent = (italicFlags & 16) != 0;
+        boolean itTrans = (italicFlags & 32) != 0;
+        boolean itEmptyTitle = (italicFlags & 4) != 0;
+        boolean itPrev = (italicFlags & 64) != 0;
+        boolean itNext = (italicFlags & 128) != 0;
+        boolean layoutChanged = hueIndex != lastHueIndex || padKey != lastPadKey
+                || neutralColor != lastNeutral;
+        lastNeutral = neutralColor;
         if (layoutChanged) {
             lastPadKey = padKey;
             lastHueIndex = hueIndex;
@@ -818,23 +1078,32 @@ public class LyricService extends Service {
             lastIndex = -2;
         }
 
-        int mode = getSharedPreferences("settings", MODE_PRIVATE).getInt("italic_mode", 0);
-        int[] layouts = mode == 1 ? WIDGET_IT : mode == 2 ? WIDGET_TI : mode == 3 ? WIDGET_AI : WIDGET_LAYOUTS;
+        int[] layouts = WIDGET_LAYOUTS;
         int layoutId;
         if (neutralColor) {
-            layoutId = mode == 1 ? R.layout.widget_lyric_it_n : mode == 2 ? R.layout.widget_lyric_ti_n
-                    : mode == 3 ? R.layout.widget_lyric_ai_n : R.layout.widget_lyric_n;
+            layoutId = R.layout.widget_lyric_n;
         } else {
             layoutId = layouts[hueIndex];
         }
         RemoteViews rv = new RemoteViews(getPackageName(), layoutId);
 
-        rv.setTextViewText(R.id.title, title.isEmpty() ? emptyTitle : title);
-        rv.setTextViewText(R.id.artist, artist);
+        rv.setTextViewText(R.id.title, italic(title.isEmpty() ? emptyTitle : title,
+                title.isEmpty() ? itEmptyTitle : itTitle));
+        rv.setTextViewText(R.id.artist, italic(artist, itArtist));
         float sw = w / 300f, sh = h / 110f;
         float scale = Math.max(0.72f, Math.min(1.6f, (float) Math.sqrt(sw * sh)));
-        int fontScale = getSharedPreferences("settings", MODE_PRIVATE).getInt("font_scale", 100);
+        SharedPreferences fsp = getSharedPreferences("settings", MODE_PRIVATE);
+        int fontScale = fsp.getInt("font_scale", 100);
+        int titleScale = fsp.getInt("title_font_scale", 100);
+        int artistScale = fsp.getInt("artist_font_scale", 100);
+        int lyricScale = fsp.getInt("lyric_font_scale", 100);
+        int emptyTitleScale = fsp.getInt("empty_title_scale", 100);
+        int emptyContentScale = fsp.getInt("empty_content_scale", 100);
         scale *= Math.max(0.7f, Math.min(1.6f, fontScale / 100f));
+        boolean noSong = title == null || title.isEmpty();
+        float titleFactor = (noSong ? emptyTitleScale : titleScale) / 100f;
+        float artistFactor = artistScale / 100f;
+        float lyricFactor = (noSong ? emptyContentScale : lyricScale) / 100f;
         float rowScale = scale;
         float lineH = textHeight(17f);
         float titleH = textHeight(13 * rowScale) * titleLines(title, w, rowScale);
@@ -843,6 +1112,15 @@ public class LyricService extends Service {
         float head = titleH + artistH + 10;
         int rows = (int) ((h - head - 10 - transH) / lineH);
         rows = Math.max(1, Math.min(24, rows));
+        // 用户自定义行数偏移：滑块 0..10，5 表示默认（偏移 0）
+        android.content.SharedPreferences rsp = getSharedPreferences("settings", MODE_PRIVATE);
+        if (rsp.getBoolean("row_offset_half", false)) {
+            // 从 0.5 行步长迁回 1 行步长
+            int old = rsp.getInt("row_offset", 10);
+            rsp.edit().putInt("row_offset", Math.round(old / 2f)).putBoolean("row_offset_half", false).apply();
+        }
+        int rowOff = Math.max(0, Math.min(10, rsp.getInt("row_offset", 5))) - 5;
+        rows = Math.max(1, Math.min(24, rows + rowOff));
         boolean tight = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("compact", false);
         // 有用整首翻译时走原布局；无翻译时底部没有翻译行，多给两行容量，
         // 再用空行把当前行推到卡片垂直中心。紧凑模式保持原有单行格局。
@@ -881,8 +1159,6 @@ public class LyricService extends Service {
                     + " up=" + upBudget + " down=" + downBudget + " cur=" + curNeed);
             rv.setInt(R.id.text_a, "setMaxLines", curShow);
             rv.setInt(R.id.text_b, "setMaxLines", curShow);
-            rv.setInt(R.id.glow_a, "setMaxLines", curShow);
-            rv.setInt(R.id.glow_b, "setMaxLines", curShow);
 
             int used = 0;
             int upCount = 0, upLines = 0, downLines = 0;
@@ -890,7 +1166,7 @@ public class LyricService extends Service {
                 String t = lyric.lines.get(i).text;
                 int show = Math.min(lineCount(mp2, t, availW), upBudget);
                 int viewId = rowIds[15 - used];
-                rv.setTextViewText(viewId, t);
+                rv.setTextViewText(viewId, italic(t, itPrev));
                 rv.setInt(viewId, "setMaxLines", show);
                 rv.setViewVisibility(viewId, View.VISIBLE);
                 upBudget -= show;
@@ -902,7 +1178,7 @@ public class LyricService extends Service {
                 String t = lyric.lines.get(i).text;
                 int show = Math.min(lineCount(mp2, t, availW), downBudget);
                 int viewId = rowIds[17 + used];
-                rv.setTextViewText(viewId, t);
+                rv.setTextViewText(viewId, italic(t, itNext));
                 rv.setInt(viewId, "setMaxLines", show);
                 rv.setViewVisibility(viewId, View.VISIBLE);
                 downBudget -= show;
@@ -939,8 +1215,8 @@ public class LyricService extends Service {
             }
         }
         boolean glowOn = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("glow", true);
-        rv.setTextViewText(R.id.line_trans, trans);
-        rv.setTextViewText(R.id.line_trans_plain, trans);
+        rv.setTextViewText(R.id.line_trans, italic(trans, itTrans));
+        rv.setTextViewText(R.id.line_trans_plain, italic(trans, itTrans));
         rv.setViewVisibility(R.id.line_trans, (!trans.isEmpty() && glowOn) ? View.VISIBLE : View.GONE);
         rv.setViewVisibility(R.id.line_trans_plain, (!trans.isEmpty() && !glowOn) ? View.VISIBLE : View.GONE);
 
@@ -962,71 +1238,176 @@ public class LyricService extends Service {
         rv.setInt(R.id.glow_a, "setGravity", gravity);
         rv.setInt(R.id.glow_b, "setGravity", gravity);
 
+        boolean bgTinted = sp.getBoolean("bg_tinted", false);
+        boolean fullUp = layoutChanged || cap != lastCap;
         rv.setViewVisibility(R.id.bg_dark, bg ? View.VISIBLE : View.GONE);
         rv.setViewVisibility(R.id.bg_light, bg ? View.GONE : View.VISIBLE);
-        if (Build.VERSION.SDK_INT >= 31) {
-            int alpha = sp.getInt("bg_alpha", 35);
-            int bgView = bg ? R.id.bg_dark : R.id.bg_light;
-            try { rv.setFloat(bgView, "setAlpha", Math.max(0, Math.min(100, alpha)) / 100f); } catch (Throwable ignored) {}
-        }
+        // 背景颜色/透明度/圆角全部烘进位图，避免 View alpha 丢圆角、或 drawable 圆角无法运行时改
+        try {
+            int alphaPct = Math.max(0, Math.min(100, sp.getInt("bg_alpha", 35)));
+            int cornerDp = Math.max(0, Math.min(60, sp.getInt("corner_radius", 20)));
+            int borderStyle = Math.max(-1, Math.min(3, sp.getInt("border_style", 0)));
+            float borderDp = borderStyle < 0 ? 0f
+                    : Math.max(0, Math.min(4, sp.getInt("border_width", 1)));
+            int borderAlpha = Math.max(0, Math.min(100, sp.getInt("border_alpha", 63)));
+            boolean tintDarkKey = sp.getBoolean("bg_tint_dark", false)
+                    || (!sp.getBoolean("bg_tint_light", false) && bg);
+            String key = (bgTinted ? "1" : "0") + "|" + (tintDarkKey ? "D" : "L") + "|" + (bg ? "d" : "l") + "|"
+                    + hueIndex + "|" + (neutralColor ? "n" : "c") + "|" + cornerDp + "|" + alphaPct
+                    + "|" + borderStyle + "|" + borderDp + "|" + borderAlpha + "|" + w + "x" + h;
+            // 每次更新都带上背景位图：桌面重新 inflate 卡片时，partial 更新不带图会导致背景丢失
+            if (!key.equals(lastBgKey) || bgBitmap == null) {
+                lastBgKey = key;
+                float hue = hueIndex < 0 ? 0f : hueIndex * 360f / 128f;
+                float sat, val;
+                if (bgTinted) {
+                    boolean tintDark = sp.getBoolean("bg_tint_dark", false)
+                            || (!sp.getBoolean("bg_tint_light", false) && bg);
+                    sat = neutralColor ? 0.02f : (tintDark ? 0.20f : 0.22f);
+                    val = tintDark ? 0.24f : 0.92f;
+                } else {
+                    sat = 0f;
+                    val = bg ? 0f : 1f;
+                }
+                float density = getResources().getDisplayMetrics().density;
+                int pw = Math.max(100, Math.round(w * density));
+                int ph = Math.max(50, Math.round(h * density));
+                bgBitmap = BgRenderer.render(this, pw, ph, hue, sat, val, alphaPct, cornerDp, borderDp, borderAlpha, borderStyle);
+            }
+            if (bgBitmap != null && (fullUp || !key.equals(lastBgSetKey))) {
+                lastBgSetKey = key;
+                int target = bg ? R.id.bg_dark : R.id.bg_light;
+                rv.setImageViewBitmap(target, bgBitmap);
+            }
+        } catch (Throwable ignored) {}
         rv.setViewVisibility(R.id.glow_a, glow ? View.VISIBLE : View.GONE);
         rv.setViewVisibility(R.id.glow_b, glow ? View.VISIBLE : View.GONE);
+        // 音频线：可见性在这里控制，逐帧动画由 audioTick 高频刷新
+        try {
+            boolean audioAlways = sp.getBoolean("audio_line_always", false);
+            int pst = lastPlayState;
+            boolean playingNow = pst == android.media.session.PlaybackState.STATE_PLAYING
+                    || pst == android.media.session.PlaybackState.STATE_BUFFERING
+                    || pst == android.media.session.PlaybackState.STATE_CONNECTING;
+            boolean audioOn = sp.getBoolean("audio_line_on", false) && (audioAlways || playingNow)
+                    && !sp.getBoolean("compact", false);
+            int[] allTiers = {R.id.audio_line_h4, R.id.audio_line_h8, R.id.audio_line_h12, R.id.audio_line_h14, R.id.audio_line_h20};
+            int hDp = Math.max(4, Math.min(14, sp.getInt("audio_line_height", 14)));
+            int tier2 = hDp <= 4 ? 4 : hDp <= 8 ? 8 : hDp <= 12 ? 12 : hDp <= 14 ? 14 : 20;
+            int visId = tier2 == 4 ? R.id.audio_line_h4 : tier2 == 8 ? R.id.audio_line_h8
+                    : tier2 == 12 ? R.id.audio_line_h12
+                    : tier2 == 14 ? R.id.audio_line_h14 : R.id.audio_line_h20;
+            for (int tid : allTiers) {
+                rv.setViewVisibility(tid, audioOn && tid == visId ? View.VISIBLE : View.GONE);
+            }
+        } catch (Throwable ignored) {}
         rv.setViewPadding(R.id.content, padPx("pad_left"), padPx("pad_top"),
                 padPx("pad_right"), padPx("pad_bottom"));
+        int artistGap = Math.max(0, Math.min(30, sp.getInt("artist_gap", 8)));
+        rv.setViewPadding(R.id.body, 0, Math.round(artistGap * getResources().getDisplayMetrics().density), 0, 0);
 
         // 歌名/歌手名的透明度与阴影度（自定义 ShadowTextView 暴露 setShadowLevel）
         try {
-            int ta = Math.max(0, Math.min(100, sp.getInt("title_alpha", 100)));
+            int ta = Math.max(0, Math.min(100, sp.getInt(noSong ? "empty_title_alpha" : "title_alpha", 100)));
             int aa = Math.max(0, Math.min(100, sp.getInt("artist_alpha", 100)));
             rv.setFloat(R.id.title, "setAlpha", ta / 100f);
             rv.setFloat(R.id.artist, "setAlpha", aa / 100f);
+            float bodyAlpha = noSong
+                    ? Math.max(0, Math.min(100, sp.getInt("empty_content_alpha", 100))) / 100f : 1f;
+            rv.setFloat(R.id.body, "setAlpha", bodyAlpha);
         } catch (Throwable ignored) {}
 
 
-        rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, 13 * scale);
-        rv.setTextViewTextSize(R.id.artist, TypedValue.COMPLEX_UNIT_SP, 10 * scale);
-        rv.setTextViewTextSize(R.id.line_prev, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev2, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev3, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev9, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev10, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev11, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev12, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev13, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev14, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev15, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev16, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next9, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next10, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next11, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next12, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next13, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next14, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next15, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next16, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev5, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev6, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev7, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev8, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next5, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next6, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next7, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next8, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_prev4, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next2, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next3, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_next4, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_trans, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.line_trans_plain, TypedValue.COMPLEX_UNIT_SP, 11 * scale);
-        rv.setTextViewTextSize(R.id.text_a, TypedValue.COMPLEX_UNIT_SP, 17 * scale);
-        rv.setTextViewTextSize(R.id.text_b, TypedValue.COMPLEX_UNIT_SP, 17 * scale);
-        rv.setTextViewTextSize(R.id.glow_a, TypedValue.COMPLEX_UNIT_SP, 17 * scale);
-        rv.setTextViewTextSize(R.id.glow_b, TypedValue.COMPLEX_UNIT_SP, 17 * scale);
+        rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, 13 * scale * titleFactor);
+        rv.setTextViewTextSize(R.id.artist, TypedValue.COMPLEX_UNIT_SP, 10 * scale * artistFactor);
+        // 歌词基础颜色：白/黑，或取色（莫奈色/封面色）的浅色与深色；alpha 保持原样
+        int lyricStyle = Math.max(0, Math.min(5, sp.getInt("lyric_color_style", 0)));
+        int lyricRgb;
+        if (lyricStyle < 2) {
+            lyricRgb = lyricStyle == 0 ? 0xFFFFFF : 0x000000;
+        } else {
+            boolean system = lyricStyle <= 3;
+            boolean deep = lyricStyle == 3 || lyricStyle == 5;
+            float lh;
+            if (system) {
+                float[] shsv = new float[3];
+                android.graphics.Color.colorToHSV(readSystemAccent(), shsv);
+                lh = shsv[0];
+            } else {
+                lh = hueIndex < 0 ? 30f : hueIndex * 360f / 128f;
+            }
+            float ls = system ? (deep ? 0.45f : 0.22f) : (deep ? 0.65f : 0.55f);
+            float lv = system ? (deep ? 0.38f : 0.92f) : (deep ? 0.32f : 0.95f);
+            lyricRgb = android.graphics.Color.HSVToColor(new float[]{lh, ls, lv}) & 0xFFFFFF;
+        }
+        try {
+            for (int[] e : LYRIC_TEXT_COLORS) {
+                int a = e[1] & 0xFF000000;
+                rv.setTextColor(e[0], a | lyricRgb);
+            }
+        } catch (Throwable ignored) {}
+        float prevF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_prev_scale", 100) / 100f));
+        float curF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_cur_scale", 100) / 100f));
+        float transF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_trans_scale", 100) / 100f));
+        float nextF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_next_scale", 100) / 100f));
+        rv.setTextViewTextSize(R.id.line_prev, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev2, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev3, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev9, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev10, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev11, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev12, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev13, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev14, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev15, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev16, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_next9, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next10, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next11, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next12, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next13, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next14, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next15, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next16, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_prev5, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev6, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev7, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_prev8, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_next5, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next6, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next7, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next8, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_prev4, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
+        rv.setTextViewTextSize(R.id.line_next, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next2, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next3, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_next4, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * nextF);
+        rv.setTextViewTextSize(R.id.line_trans, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * transF);
+        rv.setTextViewTextSize(R.id.line_trans_plain, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * transF);
+        rv.setTextViewTextSize(R.id.text_a, TypedValue.COMPLEX_UNIT_SP, 17 * scale * lyricFactor * curF);
+        rv.setTextViewTextSize(R.id.text_b, TypedValue.COMPLEX_UNIT_SP, 17 * scale * lyricFactor * curF);
+        // 行距：以 100 为默认，向上增大；歌名与歌手、歌词行之间一起变
+        try {
+            int lsPct = Math.max(100, Math.min(200, sp.getInt("line_spacing", 100)));
+            int extra = Math.round((lsPct - 100) / 100f * 8 * getResources().getDisplayMetrics().density);
+            if (extra > 0) {
+                for (int id : rowIds) rv.setViewPadding(id, 0, extra / 2, 0, extra / 2);
+                rv.setViewPadding(R.id.title, 0, 0, 0, extra);
+                rv.setViewPadding(R.id.line_trans, 0, extra / 2, 0, extra / 2);
+                rv.setViewPadding(R.id.line_trans_plain, 0, extra / 2, 0, extra / 2);
+            } else {
+                for (int id : rowIds) rv.setViewPadding(id, 0, 0, 0, 0);
+                rv.setViewPadding(R.id.title, 0, 0, 0, 0);
+                rv.setViewPadding(R.id.line_trans, 0, 0, 0, 0);
+                rv.setViewPadding(R.id.line_trans_plain, 0, 0, 0, 0);
+            }
+        } catch (Throwable ignored) {}
+        rv.setTextViewTextSize(R.id.glow_a, TypedValue.COMPLEX_UNIT_SP, 17 * scale * lyricFactor * curF);
+        rv.setTextViewTextSize(R.id.glow_b, TypedValue.COMPLEX_UNIT_SP, 17 * scale * lyricFactor * curF);
 
         if (!flipInit) {
-            rv.setTextViewText(R.id.text_a, cur);
-            rv.setTextViewText(R.id.glow_a, cur);
+            rv.setTextViewText(R.id.text_a, italic(cur, itCurrent));
+            rv.setTextViewText(R.id.glow_a, italic(cur, itCurrent));
             rv.setViewVisibility(R.id.layer_a, View.VISIBLE);
             rv.setViewVisibility(R.id.layer_b, View.GONE);
             flipInit = true;
@@ -1035,22 +1416,24 @@ public class LyricService extends Service {
             int layer = showingA ? R.id.layer_b : R.id.layer_a;
             int textId = showingA ? R.id.text_b : R.id.text_a;
             int glowId = showingA ? R.id.glow_b : R.id.glow_a;
-            rv.setTextViewText(textId, cur);
-            rv.setTextViewText(glowId, cur);
+            rv.setTextViewText(textId, italic(cur, itCurrent));
+            rv.setTextViewText(glowId, italic(cur, itCurrent));
             rv.setViewVisibility(layer, View.VISIBLE);
             rv.setViewVisibility(showingA ? R.id.layer_a : R.id.layer_b, View.GONE);
             showingA = !showingA;
         } else {
-            rv.setTextViewText(showingA ? R.id.text_a : R.id.text_b, cur);
-            rv.setTextViewText(showingA ? R.id.glow_a : R.id.glow_b, cur);
+            rv.setTextViewText(showingA ? R.id.text_a : R.id.text_b, italic(cur, itCurrent));
+            rv.setTextViewText(showingA ? R.id.glow_a : R.id.glow_b, italic(cur, itCurrent));
         }
         lastIndex = idx;
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         rv.setOnClickPendingIntent(R.id.root,
                 PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), flags));
-        boolean fullUpdate = layoutChanged || cap != lastCap;
+        boolean fullUpdate = fullUp;
         lastCap = cap;
+        lastLayoutId = layoutId;
+
         for (int id : ids) {
             try {
                 if (fullUpdate) mgr.updateAppWidget(id, rv);

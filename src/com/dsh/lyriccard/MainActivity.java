@@ -20,6 +20,8 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import org.json.JSONObject;
+
 public class MainActivity extends Activity {
     private TextView status;
     private Button keepAliveBtn;
@@ -36,6 +38,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         sp = getSharedPreferences("settings", MODE_PRIVATE);
+        migrateFontScales();
         buildUi();
     }
 
@@ -52,6 +55,19 @@ public class MainActivity extends Activity {
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
         }
+    }
+
+    private void migrateFontScales() {
+        try {
+            if (sp.contains("title_font_scale")) return;
+            int fs = sp.getInt("font_scale", 100);
+            sp.edit().putInt("title_font_scale", fs)
+                    .putInt("artist_font_scale", fs)
+                    .putInt("lyric_font_scale", fs)
+                    .putInt("empty_title_scale", fs)
+                    .putInt("empty_content_scale", fs)
+                    .putInt("font_scale", 100).apply();
+        } catch (Throwable ignored) {}
     }
 
     private int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
@@ -131,118 +147,139 @@ public class MainActivity extends Activity {
             }
         });
 
-        groupTitle(root, "歌词颜色");
+        groupTitle(root, "歌词外观");
         LinearLayout colors = card(root);
-
-        if (!sp.contains("color_mode")) {
-            sp.edit().putInt("color_mode", sp.getBoolean("monet", false) ? 2 : 1).apply();
-        }
-        int mode0 = sp.getInt("color_mode", 1);
-        if (mode0 == 2) { // 旧的 ColorOS 自读色已移除，回退到跟随封面
-            mode0 = 1;
-            sp.edit().putInt("color_mode", 1).apply();
-        }
+        addSwitch(colors, "当前行发光", "glow", true);
 
         addColorSwatch(colors, "系统默认色", readSystemAccent());
         addColorSwatch(colors, "当前封面取色", sp.getInt("cover_color", 0xFFFFD68A));
 
-        final Switch swDefault = new Switch(this);
-        swDefault.setText("使用系统默认色");
-        final Switch swCover = new Switch(this);
-        swCover.setText("跟随封面取色");
-        final boolean[] updating = {false};
-        final android.widget.CompoundButton.OnCheckedChangeListener modeListener =
-                new android.widget.CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean v) {
-                if (updating[0]) return;
-                boolean any = swDefault.isChecked() || swCover.isChecked();
-                if (!v && !any) {
-                    updating[0] = true;
-                    b.setChecked(true);
-                    updating[0] = false;
-                    return;
-                }
-                if (!v) return;
-                updating[0] = true;
-                swDefault.setChecked(b == swDefault);
-                swCover.setChecked(b == swCover);
-                sp.edit().putInt("color_mode", b == swDefault ? 0 : 1).apply();
-                updating[0] = false;
-                LyricService.start(MainActivity.this);
-            }
-        };
-        for (Switch sw : new Switch[]{swDefault, swCover}) {
-            sw.setTextColor(ON_SURFACE);
-            sw.setTextSize(14);
-            tintSwitch(sw);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = dp(6);
-            colors.addView(sw, lp);
-            sw.setOnCheckedChangeListener(modeListener);
-        }
-        updating[0] = true;
-        swDefault.setChecked(mode0 == 0);
-        swCover.setChecked(mode0 == 1);
-        updating[0] = false;
+        addCheckGroup(colors, "发光行", new String[]{"系统默认色", "跟随封面取色"},
+                sp.getInt("color_mode", 1) == 0 ? 0 : 1, false,
+                new java.util.function.IntConsumer() {
+                    @Override public void accept(int idx) {
+                        sp.edit().putInt("color_mode", idx).apply();
+                        LyricService.start(MainActivity.this);
+                    }
+                });
+
+        addCheckGroup(colors, "歌词颜色", new String[]{"默认浅色", "默认深色",
+                        "系统浅色", "系统深色", "封面浅色", "封面深色"},
+                Math.max(0, Math.min(5, sp.getInt("lyric_color_style", 0))), false,
+                new java.util.function.IntConsumer() {
+                    @Override public void accept(int idx) {
+                        sp.edit().putInt("lyric_color_style", idx).apply();
+                        LyricService.start(MainActivity.this);
+                    }
+                });
 
         groupTitle(root, "外观");
         LinearLayout look = card(root);
-        addSwitch(look, "当前行发光", "glow", true);
-        addSwitch(look, "背景底色切换", "bg", true);
-        addSwitch(look, "无歌词时在线匹配", "online", false);
-        addSwitch2(look, "未root无provider兼容模式", "（在线匹配歌词，可能存在轻微延迟）", "compat", false);
-        addSwitch2(look, "后台持续更新（前台服务）", "会在通知栏添加一条静默通知，防止系统冻结歌词服务", "foreground", true);
-        addSwitch(look, "离开桌面暂停刷新（Root）", "pause_root", false);
-        addSwitch(look, "离开桌面暂停刷新（未root）", "pause_usage", false);
-        addSwitch(look, "紧凑模式（4×1 等矮卡片）", "compact", false);
-        addSwitch(look, "隐藏最近任务卡片", "hide_recents", true);
-        addItalicMode(look);
-
-        TextView alignLabel = new TextView(this);
-        alignLabel.setText("对齐方式");
-        alignLabel.setTextColor(ON_VARIANT);
-        alignLabel.setTextSize(12);
-        alignLabel.setPadding(0, dp(12), 0, 0);
-        look.addView(alignLabel);
-        android.widget.RadioGroup group = new android.widget.RadioGroup(this);
-        group.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-        int align = sp.getInt("align", 1);
-        for (int i = 0; i < 3; i++) {
-            android.widget.RadioButton rb = new android.widget.RadioButton(this);
-            rb.setId(2000 + i);
-            rb.setText(i == 0 ? "左对齐" : i == 1 ? "居中" : "右对齐");
-            rb.setTextColor(ON_SURFACE);
-            rb.setTextSize(13);
-            rb.setButtonTintList(ColorStateList.valueOf(accent));
-            group.addView(rb);
-        }
-        group.check(2000 + align);
-        group.setOnCheckedChangeListener(new android.widget.RadioGroup.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(android.widget.RadioGroup g, int id) {
-                sp.edit().putInt("align", id - 2000).apply();
-            }
-        });
-        look.addView(group);
-
+        addCheckGroup(look, "背景", new String[]{"默认背景（深色）", "默认背景（浅色）",
+                        "歌词取色背景（深色）", "歌词取色背景（浅色）"},
+                !sp.getBoolean("bg_tinted", false) ? (sp.getBoolean("bg", true) ? 0 : 1)
+                        : sp.getBoolean("bg_tint_dark", false) ? 2 : 3, false,
+                new java.util.function.IntConsumer() {
+                    @Override public void accept(int idx) {
+                        boolean tinted = idx >= 2;
+                        sp.edit().putBoolean("bg", idx == 0)
+                                .putBoolean("bg_tinted", tinted)
+                                .putBoolean("bg_tint_dark", idx == 2)
+                                .putBoolean("bg_tint_light", idx == 3).apply();
+                        LyricService.start(MainActivity.this);
+                    }
+                });
+        addCheckGroup(look, "背景边框", new String[]{"浅色描边", "深色描边",
+                        "封面取色（浅色）", "封面取色（深色）"},
+                sp.getInt("border_style", 0), true,
+                new java.util.function.IntConsumer() {
+                    @Override public void accept(int idx) {
+                        sp.edit().putInt("border_style", idx).apply();
+                        LyricService.start(MainActivity.this);
+                    }
+                });
         addSlider(look, "背景不透明度", "bg_alpha", 100, 35);
-        addFontSlider(look);
+        addSlider(look, "边框透明度", "border_alpha", 100, 63);
+        addSlider(look, "背景边框粗细", "border_width", 0, 4, 1);
+        addSwitch(look, "音频线", "audio_line_on", false);
+        addSlider(look, "音频线粗细", "audio_line_thickness", 1, 8, 3);
+        addSlider(look, "音频线高度", "audio_line_height", 20, 14);
+        addSlider(look, "音频线长度", "audio_line_length", 100, 100);
+        addCheckGroup(look, "音频线取色", new String[]{"系统色（浅色）", "系统色（深色）",
+                        "封面取色（浅色）", "封面取色（深色）"},
+                sp.getInt("audio_line_style", 0), false,
+                new java.util.function.IntConsumer() {
+                    @Override public void accept(int idx) {
+                        sp.edit().putInt("audio_line_style", idx).apply();
+                        LyricService.start(MainActivity.this);
+                    }
+                });
+        groupTitle(root, "杂项设置");
+        LinearLayout behavior = card(root);
+        addSwitch(behavior, "无歌词时在线匹配", "online", false);
+        addSwitch2(behavior, "未root无provider兼容模式", "（在线匹配歌词，可能存在轻微延迟）", "compat", false);
+        addSwitch2(behavior, "后台持续更新（前台服务）", "会在通知栏添加一条静默通知，防止系统冻结歌词服务", "foreground", true);
+        addSwitch(behavior, "离开桌面暂停刷新（Root）", "pause_root", false);
+        addSwitch(behavior, "离开桌面暂停刷新（未root）", "pause_usage", false);
+        addSwitch(behavior, "紧凑模式（4×1 等矮卡片）", "compact", false);
+        addSwitch(behavior, "隐藏最近任务卡片", "hide_recents", true);
 
-        groupTitle(root, "文字样式");
-        LinearLayout glowCard = card(root);
-        addSlider(glowCard, "歌名透明度", "title_alpha", 100, 100);
-        addSlider(glowCard, "歌手名透明度", "artist_alpha", 100, 100);
+        groupTitle(root, "文本样式");
+        LinearLayout fonts = card(root);
+        addSlider(fonts, "行距", "line_spacing", 100, 200, 100);
+        addSlider(fonts, "歌名文本大小", "title_font_scale", 70, 160, 100);
+        addSlider(fonts, "歌名透明度", "title_alpha", 100, 100);
+        addSlider(fonts, "歌手名文本大小", "artist_font_scale", 70, 160, 100);
+        addSlider(fonts, "歌手名透明度", "artist_alpha", 100, 100);
+        addSlider(fonts, "歌词文本大小（总开关）", "lyric_font_scale", 70, 160, 100);
+        addSlider(fonts, "历史歌词文本大小", "lyric_prev_scale", 70, 160, 100);
+        addSlider(fonts, "当前歌词文本大小", "lyric_cur_scale", 70, 160, 100);
+        addSlider(fonts, "翻译文本大小", "lyric_trans_scale", 70, 160, 100);
+        addSlider(fonts, "即将播放歌词文本大小", "lyric_next_scale", 70, 160, 100);
+        addSlider(fonts, "自定义标题栏文本大小", "empty_title_scale", 70, 160, 100);
+        addSlider(fonts, "自定义标题栏文本透明度", "empty_title_alpha", 100, 100);
+        addSlider(fonts, "自定义内容栏文本大小", "empty_content_scale", 70, 160, 100);
+        addSlider(fonts, "自定义内容栏文本透明度", "empty_content_alpha", 100, 100);
+        addItalicMode(fonts);
 
-        groupTitle(root, "自定义文本");
-        LinearLayout texts = card(root);
-        addEdit(texts, "无歌曲时标题", "empty_title", "LyricCard");
-        addEdit(texts, "暂无播放提示", "empty_text", "暂无播放");
 
-        groupTitle(root, "内容边距");
+        groupTitle(root, "卡片外观与边距");
         LinearLayout pads = card(root);
         addSlider(pads, "左边距", "pad_left", 40, 14);
         addSlider(pads, "上边距", "pad_top", 40, 14);
         addSlider(pads, "右边距", "pad_right", 40, 14);
         addSlider(pads, "下边距", "pad_bottom", 40, 14);
+        addSlider(pads, "歌词顶部间距", "artist_gap", 0, 30, 8);
+        addSlider(pads, "显示行数偏移", "row_offset", 10, 5);
+        addSlider(pads, "卡片圆角大小", "corner_radius", 0, 40, 20);
+
+        groupTitle(root, "自定义文本");
+        LinearLayout texts = card(root);
+        addEdit(texts, "无歌曲时标题", "empty_title", "LyricCard");
+        addEdit(texts, "暂无播放提示", "empty_text", "暂无播放");
+        android.widget.CheckBox audioAlwaysCb = new android.widget.CheckBox(this);
+        audioAlwaysCb.setText("停止播放时仍显示音频线");
+        audioAlwaysCb.setTextColor(ON_SURFACE);
+        audioAlwaysCb.setTextSize(14);
+        audioAlwaysCb.setButtonTintList(ColorStateList.valueOf(accent));
+        audioAlwaysCb.setChecked(sp.getBoolean("audio_line_always", false));
+        audioAlwaysCb.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean v) {
+                sp.edit().putBoolean("audio_line_always", v).apply();
+                LyricService.start(MainActivity.this);
+            }
+        });
+        texts.addView(audioAlwaysCb);
+
+
+
+        LinearLayout configCard = card(root);
+        addButton(configCard, "导出配置", new View.OnClickListener() {
+            @Override public void onClick(View v) { exportConfig(); }
+        });
+        addButton(configCard, "导入配置", new View.OnClickListener() {
+            @Override public void onClick(View v) { importConfig(); }
+        });
 
         LinearLayout restartCard = card(root);
         addButton(restartCard, "重启桌面（需 root）", new View.OnClickListener() {
@@ -285,42 +322,69 @@ public class MainActivity extends Activity {
         sc.addView(root);
 
         TextView title = new TextView(this);
-        title.setText("关于");
+        title.setText("LyricCard");
         title.setTextColor(ON_SURFACE);
         title.setTextSize(26);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
 
-        LinearLayout info = card(root);
-        TextView v = new TextView(this);
-        v.setText("LyricCard  版本 " + versionName());
-        v.setTextColor(ON_SURFACE);
-        v.setTextSize(14);
-        info.addView(v);
-        TextView repo = new TextView(this);
-        repo.setText("GitHub：" + UpdateChecker.repoUrl());
-        repo.setTextColor(accent);
-        repo.setTextSize(13);
-        repo.setPadding(0, dp(6), 0, 0);
-        repo.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW,
-                            android.net.Uri.parse(UpdateChecker.repoUrl())));
-                } catch (Throwable ignored) {}
-            }
-        });
-        info.addView(repo);
+        TextView ver = new TextView(this);
+        ver.setText("版本 " + versionName());
+        ver.setTextColor(ON_VARIANT);
+        ver.setTextSize(13);
+        ver.setPadding(0, dp(4), 0, dp(8));
+        root.addView(ver);
+
+        root.addView(linkText("https://github.com/Z9wind/LyricCard", UpdateChecker.repoUrl()));
+
+        LinearLayout credit = card(root);
+        TextView creditTitle = new TextView(this);
+        creditTitle.setText("来源与致谢");
+        creditTitle.setTextColor(ON_SURFACE);
+        creditTitle.setTextSize(15);
+        creditTitle.setTypeface(null, Typeface.BOLD);
+        credit.addView(creditTitle);
+        addCreditEntry(credit, "ColorOS-Live-Lyrics-Bridge",
+                "https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge");
+        addCreditEntry(credit, "lyricon", "https://github.com/Kifranei/lyricon");
+        addCreditEntry(credit, "GKD", "https://github.com/gkd-kit/gkd");
+        addCreditEntry(credit, "LyricProvider", "https://github.com/tomakino/LyricProvider");
+        addCreditEntry(credit, "QPlayer", "https://github.com/TIMER-err/qplayer");
 
         LinearLayout actions = card(root);
         addButton(actions, "检查更新", new View.OnClickListener() {
             @Override public void onClick(View view) { checkUpdate(true); }
         });
-        addButton(actions, "来源", new View.OnClickListener() {
-            @Override public void onClick(View view) { showAbout(); }
-        });
 
         return sc;
+    }
+
+    /** 可点击的超链接文本，颜色跟随系统取色（accent）。 */
+    private TextView linkText(String text, final String url) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(accent);
+        t.setTextSize(13);
+        t.setPaintFlags(t.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        t.setPadding(0, dp(2), 0, dp(2));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                } catch (Throwable ignored) {}
+            }
+        });
+        return t;
+    }
+
+    private void addCreditEntry(LinearLayout parent, String name, String url) {
+        TextView n = new TextView(this);
+        n.setText(name);
+        n.setTextColor(ON_SURFACE);
+        n.setTextSize(14);
+        n.setPadding(0, dp(12), 0, 0);
+        parent.addView(n);
+        parent.addView(linkText(url, url));
     }
 
     private LinearLayout buildBottomBar() {
@@ -385,28 +449,85 @@ public class MainActivity extends Activity {
                             "检查失败：" + error, android.widget.Toast.LENGTH_LONG).show();
                     return;
                 }
-                String remote = version.startsWith("v") ? version.substring(1) : version;
-                if (remote.equals(versionName())) {
+                int cmp = compareVersions(version, versionName());
+                if (cmp <= 0) {
                     if (manual) android.widget.Toast.makeText(MainActivity.this,
                             "已是最新版本 " + versionName(), android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
-                String msg = "发现新版本 " + version + "\n当前版本 " + versionName()
-                        + (notes == null || notes.isEmpty() ? "" : "\n\n" + notes);
-                new android.app.AlertDialog.Builder(MainActivity.this)
-                        .setTitle("检查更新")
-                        .setMessage(msg)
-                        .setPositiveButton("去下载", new android.content.DialogInterface.OnClickListener() {
-                            @Override public void onClick(android.content.DialogInterface d, int w) {
-                                try {
-                                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
-                                } catch (Throwable ignored) {}
-                            }
-                        })
-                        .setNegativeButton("关闭", null)
-                        .show();
+                showUpdateDialog(version, url, notes);
             }
         });
+    }
+
+    private static int[] parseVersion(String v) {
+        if (v == null) return new int[]{0};
+        v = v.trim();
+        if (v.startsWith("v") || v.startsWith("V")) v = v.substring(1);
+        String[] parts = v.split("\\.");
+        int[] r = new int[Math.max(1, parts.length)];
+        for (int i = 0; i < parts.length && i < r.length; i++) {
+            try {
+                r[i] = Integer.parseInt(parts[i].replaceAll("[^0-9].*$", ""));
+            } catch (Throwable ignored) {}
+        }
+        return r;
+    }
+
+    /** a > b 返回正数，相等返回 0。 */
+    private static int compareVersions(String a, String b) {
+        int[] x = parseVersion(a), y = parseVersion(b);
+        int n = Math.max(x.length, y.length);
+        for (int i = 0; i < n; i++) {
+            int xi = i < x.length ? x[i] : 0;
+            int yi = i < y.length ? y[i] : 0;
+            if (xi != yi) return xi - yi;
+        }
+        return 0;
+    }
+
+    private void showUpdateDialog(String version, final String url, String notes) {
+        final android.app.Dialog dlg = new android.app.Dialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(20), dp(22), dp(18));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(container);
+        bg.setCornerRadius(dp(24));
+        box.setBackground(bg);
+
+        TextView title = new TextView(this);
+        title.setText("发现新版本 " + version);
+        title.setTextColor(ON_SURFACE);
+        title.setTextSize(18);
+        title.setTypeface(null, Typeface.BOLD);
+        box.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("当前版本 " + versionName()
+                + (notes == null || notes.isEmpty() ? "" : "\n\n" + notes));
+        sub.setTextColor(ON_VARIANT);
+        sub.setTextSize(13);
+        sub.setLineSpacing(dp(3), 1f);
+        sub.setPadding(0, dp(8), 0, dp(4));
+        box.addView(sub);
+
+        addButton(box, "去下载", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                } catch (Throwable ignored) {}
+                dlg.dismiss();
+            }
+        });
+
+        dlg.setContentView(box);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            int w = Math.min(getResources().getDisplayMetrics().widthPixels - dp(48), dp(400));
+            dlg.getWindow().setLayout(w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        dlg.show();
     }
 
     private void showAbout() {
@@ -507,55 +628,92 @@ public class MainActivity extends Activity {
 
     /** 无感保活引导：无障碍 + 快捷磁贴两步，都不产生常驻通知。 */
     private void showKeepAliveDialog() {
-        final boolean a11y = isA11yEnabled();
-        final boolean tile = sp.getBoolean("keep_alive", true);
-        String msg = "无感保活需要两步，都不会产生常驻通知：\n\n"
-                + "1. 开启无障碍" + (a11y ? "（已开启）" : "（未开启）")
-                + "\n   系统绑定该服务后，ColorOS 就不会冻结歌词进程。\n\n"
-                + "2. 在快捷设置里添加「歌词卡片」磁贴并点亮" + (tile ? "（磁贴开关当前为开）" : "（磁贴开关当前为关）")
-                + "\n   磁贴会把进程优先级提到前台级别，并拉起歌词服务。";
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("无感保活")
-                .setMessage(msg)
-                .setPositiveButton(a11y ? "添加/开启磁贴" : "去开启无障碍", new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int w) {
-                        if (!a11y) {
-                            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-                            catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-                        } else {
-                            addQsTile();
-                        }
-                    }
-                })
-                .setNeutralButton(a11y ? "无障碍设置" : "添加磁贴", new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int w) {
-                        if (a11y) {
-                            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-                            catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-                        } else {
-                            addQsTile();
-                        }
-                    }
-                })
-                .setNegativeButton("关闭", null)
-                .show();
-    }
+        final android.app.Dialog dlg = new android.app.Dialog(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(20), dp(22), dp(18));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(container);
+        bg.setCornerRadius(dp(24));
+        box.setBackground(bg);
 
-    /** 尝试直接请求系统添加快捷设置磁贴（Android 13+），失败则提示手动添加。 */
-    private void addQsTile() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            try {
-                android.app.StatusBarManager sbm = getSystemService(android.app.StatusBarManager.class);
-                sbm.requestAddTileService(new ComponentName(this, LyricTile.class), "歌词卡片",
-                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat_lyric),
-                        getMainExecutor(), new java.util.function.Consumer<Integer>() {
-                            @Override public void accept(Integer result) {}
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText("无感保活");
+        title.setTextColor(ON_SURFACE);
+        title.setTextSize(20);
+        title.setTypeface(null, Typeface.BOLD);
+        titleRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView closeX = new TextView(this);
+        closeX.setText("\u00D7");
+        closeX.setTextColor(ON_VARIANT);
+        closeX.setTextSize(22);
+        closeX.setPadding(dp(10), 0, dp(2), dp(2));
+        closeX.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { dlg.dismiss(); }
+        });
+        titleRow.addView(closeX);
+        box.addView(titleRow);
+
+        final TextView rootState = new TextView(this);
+        rootState.setTextColor(ON_VARIANT);
+        rootState.setTextSize(12);
+        rootState.setPadding(0, dp(6), 0, dp(6));
+        rootState.setVisibility(View.GONE);
+        box.addView(rootState);
+
+        addButton(box, "未root用户开启无障碍", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+                catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+                dlg.dismiss();
+            }
+        });
+        addButton(box, "已root用户开启无障碍", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                rootState.setText("正在用 root 开启…");
+                new Thread(new Runnable() {
+                    @Override public void run() {
+                        final boolean ok = A11yHelper.ensureEnabled();
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                rootState.setText(ok ? "已通过 root 开启无障碍" : "root 开启失败（可能未授权 su）");
+                                if (ok) {
+                                    updateKeepAliveLabel();
+                                    LyricService.start(MainActivity.this);
+                                }
+                                dlg.dismiss();
+                            }
                         });
-                return;
-            } catch (Throwable ignored) {}
+                    }
+                }, "a11y-root").start();
+            }
+        });
+        dlg.setContentView(box);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            int w = Math.min(getResources().getDisplayMetrics().widthPixels - dp(48), dp(400));
+            dlg.getWindow().setLayout(w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
-        android.widget.Toast.makeText(this, "请下拉通知栏 → 编辑快捷设置 → 添加「歌词卡片」并点亮",
-                android.widget.Toast.LENGTH_LONG).show();
+        dlg.show();
+
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final boolean root = A11yHelper.isRooted();
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (root) {
+                            rootState.setVisibility(View.VISIBLE);
+                            rootState.setText("已检测到 Root，可直接用 Root 开启。");
+                        } else {
+                            rootState.setVisibility(View.GONE);
+                        }
+                    }
+                });
+            }
+        }, "a11y-root-check").start();
     }
 
     private void addColorSwatch(LinearLayout root, String text, int color) {
@@ -603,7 +761,7 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
-    private void addSwitch(LinearLayout root, String text, final String key, boolean def) {
+    private Switch addSwitch(LinearLayout root, String text, final String key, boolean def) {
         Switch sw = new Switch(this);
         sw.setText(text);
         sw.setTextColor(ON_SURFACE);
@@ -619,6 +777,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
         root.addView(sw, lp);
+        return sw;
     }
 
     private void tintSwitch(Switch sw) {
@@ -699,6 +858,59 @@ public class MainActivity extends Activity {
     }
 
 
+    private void addCheckGroup(LinearLayout root, String title, String[] labels, int checked,
+                               boolean allowNone, java.util.function.IntConsumer onPick) {
+        TextView tv = new TextView(this);
+        tv.setText(title);
+        tv.setTextColor(ON_SURFACE);
+        tv.setTextSize(13);
+        tv.setPadding(0, dp(12), 0, dp(2));
+        root.addView(tv);
+        int cols = labels.length > 4 ? 2 : labels.length > 2 ? 2 : 1;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout[] columns = new LinearLayout[cols];
+        for (int c = 0; c < cols; c++) {
+            columns[c] = new LinearLayout(this);
+            columns[c].setOrientation(LinearLayout.VERTICAL);
+            row.addView(columns[c], new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        final android.widget.CheckBox[] boxes = new android.widget.CheckBox[labels.length];
+        final boolean[] sync = {false};
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(labels[i]);
+            cb.setTextColor(ON_SURFACE);
+            cb.setTextSize(13);
+            cb.setButtonTintList(ColorStateList.valueOf(accent));
+            cb.setPadding(0, dp(3), 0, 0);
+            cb.setChecked(i == checked);
+            cb.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean v) {
+                    if (sync[0]) return;
+                    if (v) {
+                        sync[0] = true;
+                        for (int j = 0; j < boxes.length; j++) {
+                            if (j != idx && boxes[j] != null) boxes[j].setChecked(false);
+                        }
+                        sync[0] = false;
+                        onPick.accept(idx);
+                    } else if (allowNone) {
+                        onPick.accept(-1);
+                    } else {
+                        sync[0] = true;
+                        boxes[idx].setChecked(true);
+                        sync[0] = false;
+                    }
+                }
+            });
+            boxes[i] = cb;
+            columns[i % cols].addView(cb);
+        }
+        root.addView(row);
+    }
+
     private void addItalicMode(LinearLayout root) {
         TextView tv = new TextView(this);
         android.text.SpannableString italicTitle = new android.text.SpannableString("斜体模式（部分设备可能不生效）");
@@ -712,42 +924,49 @@ public class MainActivity extends Activity {
         tv.setTextSize(12);
         tv.setPadding(0, dp(10), 0, 0);
         root.addView(tv);
-        android.widget.RadioGroup g = new android.widget.RadioGroup(this);
-        g.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-        for (int i = 0; i < 4; i++) {
-            android.widget.RadioButton rb = new android.widget.RadioButton(this);
-            rb.setId(3000 + i);
-            rb.setText(i == 0 ? "关闭" : i == 1 ? "全部斜体" : i == 2 ? "仅歌名" : "仅歌手");
-            rb.setTextColor(ON_SURFACE);
-            rb.setTextSize(13);
-            rb.setButtonTintList(ColorStateList.valueOf(accent));
-            g.addView(rb);
-        }
-        g.check(3000 + sp.getInt("italic_mode", 0));
-        g.setOnCheckedChangeListener(new android.widget.RadioGroup.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(android.widget.RadioGroup grp, int id) {
-                sp.edit().putInt("italic_mode", id - 3000).apply();
-            }
-        });
-        root.addView(g);
-    }
 
-    private void addItalicSwitch(LinearLayout root, String label, final String key) {
-        Switch sw = new Switch(this);
-        sw.setText(label);
-        sw.setTextColor(ON_SURFACE);
-        sw.setTextSize(14);
-        sw.setChecked(sp.getBoolean(key, false));
-        tintSwitch(sw);
-        sw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean v) {
-                sp.edit().putBoolean(key, v).apply();
-                sendItalic();
-            }
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(8);
-        root.addView(sw, lp);
+        // 位标志：1=歌名 2=歌手名 4=自定义标题 8=自定义内容；0 表示关闭
+        int stored = sp.getInt("italic_flags", -1);
+        if (stored < 0) {
+            int oldMode = sp.getInt("italic_mode", 0);
+            stored = oldMode == 0 ? 0 : oldMode == 1 ? 3 : oldMode == 2 ? 1 : 2;
+            sp.edit().putInt("italic_flags", stored).apply();
+        }
+        final int[] flags = {stored};
+        final String[] names = {"歌名", "歌手名", "当前播放歌词", "当前播放歌词翻译",
+                "历史歌词", "即将播放歌词", "自定义标题", "自定义内容"};
+        final int[] bits = {1, 2, 16, 32, 64, 128, 4, 8};
+        final android.widget.CheckBox[] boxes = new android.widget.CheckBox[names.length];
+        LinearLayout italicCols = new LinearLayout(this);
+        italicCols.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout italicCol1 = new LinearLayout(this);
+        italicCol1.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout italicCol2 = new LinearLayout(this);
+        italicCol2.setOrientation(LinearLayout.VERTICAL);
+        italicCols.addView(italicCol1, new LinearLayout.LayoutParams(0, -2, 1));
+        italicCols.addView(italicCol2, new LinearLayout.LayoutParams(0, -2, 1));
+        final boolean[] sync = {false};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(names[i]);
+            cb.setTextColor(ON_SURFACE);
+            cb.setTextSize(13);
+            cb.setButtonTintList(ColorStateList.valueOf(accent));
+            cb.setPadding(0, dp(4), 0, 0);
+            cb.setChecked((flags[0] & bits[i]) != 0);
+            cb.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean v) {
+                    if (v) flags[0] |= bits[idx];
+                    else flags[0] &= ~bits[idx];
+                    sp.edit().putInt("italic_flags", flags[0]).apply();
+                    LyricService.start(MainActivity.this);
+                }
+            });
+            boxes[i] = cb;
+            (i < 4 ? italicCol1 : italicCol2).addView(cb);
+        }
+        root.addView(italicCols);
     }
 
     private void sendItalic() {
@@ -809,6 +1028,10 @@ public class MainActivity extends Activity {
     }
 
     private void addSlider(LinearLayout root, String label, final String key, int max, int def) {
+        addSlider(root, label, key, 0, max, def);
+    }
+
+    private void addSlider(LinearLayout root, String label, final String key, int min, int max, int def) {
         final String unit = key.startsWith("pad_") ? "dp" : "";
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -833,8 +1056,9 @@ public class MainActivity extends Activity {
         row.addView(value);
         root.addView(row);
         final android.widget.SeekBar bar = new android.widget.SeekBar(this);
+        if (Build.VERSION.SDK_INT >= 26) bar.setMin(min);
         bar.setMax(max);
-        bar.setProgress(sp.getInt(key, def));
+        bar.setProgress(Math.max(min, sp.getInt(key, def)));
         bar.setProgressTintList(ColorStateList.valueOf(accent));
         bar.setThumbTintList(ColorStateList.valueOf(accent));
         reset.setOnClickListener(new View.OnClickListener() {
@@ -853,6 +1077,100 @@ public class MainActivity extends Activity {
         });
         sliders.put(key, bar);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void exportConfig() {
+        try {
+            JSONObject obj = new JSONObject();
+            for (String key : sp.getAll().keySet()) {
+                Object val = sp.getAll().get(key);
+                if (val instanceof Boolean) obj.put(key, (Boolean) val);
+                else if (val instanceof Integer) obj.put(key, (Integer) val);
+                else if (val instanceof Long) obj.put(key, (Long) val);
+                else if (val instanceof Float) obj.put(key, ((Float) val).doubleValue());
+                else if (val instanceof String) obj.put(key, (String) val);
+            }
+            String json = obj.toString(2);
+            String name = "LyricCard-config-"
+                    + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+                    .format(new java.util.Date()) + ".json";
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues cv = new android.content.ContentValues();
+                cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);
+                cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json");
+                cv.put(android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                        android.os.Environment.DIRECTORY_DOWNLOADS);
+                android.net.Uri uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) throw new java.io.IOException("无法创建文件");
+                java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                os.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                os.close();
+                android.widget.Toast.makeText(this, "已导出到 Download/" + name,
+                        android.widget.Toast.LENGTH_LONG).show();
+            } else {
+                java.io.File dir = new java.io.File(
+                        android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_DOWNLOADS), "DSH-Go");
+                if (!dir.exists()) dir.mkdirs();
+                java.io.File f = new java.io.File(dir, name);
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                fos.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                fos.close();
+                android.widget.Toast.makeText(this, "已导出到 " + f.getAbsolutePath(),
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, "导出失败：" + t, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importConfig() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            startActivityForResult(i, 4242);
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, "无法打开文件选择器", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != 4242 || resultCode != RESULT_OK || data == null) return;
+        try {
+            android.net.Uri uri = data.getData();
+            if (uri == null) return;
+            java.io.InputStream is = getContentResolver().openInputStream(uri);
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            is.close();
+            JSONObject obj = new JSONObject(new String(bos.toByteArray(),
+                    java.nio.charset.StandardCharsets.UTF_8));
+            android.content.SharedPreferences.Editor ed = sp.edit();
+            java.util.Iterator<String> it = obj.keys();
+            int count = 0;
+            while (it.hasNext()) {
+                String key = it.next();
+                Object val = obj.get(key);
+                if (val instanceof Boolean) ed.putBoolean(key, (Boolean) val);
+                else if (val instanceof Integer) ed.putInt(key, (Integer) val);
+                else if (val instanceof Long) ed.putLong(key, (Long) val);
+                else if (val instanceof Double) ed.putInt(key, ((Double) val).intValue());
+                else if (val instanceof String) ed.putString(key, (String) val);
+                count++;
+            }
+            ed.apply();
+            android.widget.Toast.makeText(this, "已导入 " + count + " 项，重启页面后生效",
+                    android.widget.Toast.LENGTH_LONG).show();
+            LyricService.start(this);
+            recreate();
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, "导入失败：" + t, android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void restartLauncher() {
