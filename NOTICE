@@ -29,8 +29,7 @@ Copyright 2026 LyricCard contributors
    https://github.com/TIMER-err/qplayer
    参考内容：
    - 悬浮歌词背景由封面取色派生低饱和 surface / outline 的配色思路；
-   - 描边不透明度取 63% 的默认数值；
-   - 随播放律动的音频线条视觉形式。
+   - 描边不透明度取 63% 的默认数值。
 
 6. Material Design 3（Material You）
    https://m3.material.io/

@@ -72,7 +72,7 @@ ColorOS 桌面歌词小组件（AppWidget），读取播放器 MediaSession 的 
 - 磁贴保活与最近任务隐藏的写法参考
   [GKD](https://github.com/gkd-kit/gkd)。
 - 歌词桥接依赖 [LyricProvider](https://github.com/tomakino/LyricProvider)（外部插件，不包含在本仓库中）。
-- 悬浮歌词的 surface / outline 取色配色、描边默认不透明度、律动音频线条的视觉形式参考
+- 悬浮歌词的 surface / outline 取色配色、描边默认不透明度参考
   [QPlayer](https://github.com/TIMER-err/qplayer)（Apache-2.0）。
 - 色调（tone）分层与表面色、描边色的明度映射思路参考
   [Material Design 3](https://m3.material.io/)。
