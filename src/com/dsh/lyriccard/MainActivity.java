@@ -205,9 +205,9 @@ public class MainActivity extends Activity {
         addSlider(look, "音频线粗细", "audio_line_thickness", 1, 8, 3);
         addSlider(look, "音频线高度", "audio_line_height", 20, 14);
         addSlider(look, "音频线长度", "audio_line_length", 100, 100);
-        addCheckGroup(look, "音频线取色", new String[]{"系统色（浅色）", "系统色（深色）",
+        addCheckGroup(look, "音频线取色（播放中）", new String[]{"系统色（浅色）", "系统色（深色）",
                         "封面取色（浅色）", "封面取色（深色）"},
-                sp.getInt("audio_line_style", 0), false,
+                Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0))), false,
                 new java.util.function.IntConsumer() {
                     @Override public void accept(int idx) {
                         sp.edit().putInt("audio_line_style", idx).apply();
@@ -257,10 +257,19 @@ public class MainActivity extends Activity {
         LinearLayout texts = card(root);
         addEdit(texts, "无歌曲时标题", "empty_title", "LyricCard");
         addEdit(texts, "暂无播放提示", "empty_text", "暂无播放");
+        addCheckGroup(texts, "音频线", new String[]{"系统默认浅色", "系统默认深色",
+                        "最近歌曲封面浅色", "最近歌曲封面深色"},
+                Math.max(0, Math.min(3, sp.getInt("audio_line_empty_style", 0))), false,
+                new java.util.function.IntConsumer() {
+                    @Override public void accept(int idx) {
+                        sp.edit().putInt("audio_line_empty_style", idx).apply();
+                        LyricService.start(MainActivity.this);
+                    }
+                });
         android.widget.CheckBox audioAlwaysCb = new android.widget.CheckBox(this);
         audioAlwaysCb.setText("停止播放时仍显示音频线");
         audioAlwaysCb.setTextColor(ON_SURFACE);
-        audioAlwaysCb.setTextSize(14);
+        audioAlwaysCb.setTextSize(13);
         audioAlwaysCb.setButtonTintList(ColorStateList.valueOf(accent));
         audioAlwaysCb.setChecked(sp.getBoolean("audio_line_always", false));
         audioAlwaysCb.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
@@ -285,14 +294,6 @@ public class MainActivity extends Activity {
         addButton(restartCard, "重启桌面（需 root）", new View.OnClickListener() {
             @Override public void onClick(View v) { restartLauncher(); }
         });
-
-        TextView tip = new TextView(this);
-        tip.setText("卡片大小在桌面上拖动边缘调整；修改外观后点“重启桌面”生效。");
-        tip.setTextColor(ON_VARIANT);
-        tip.setTextSize(12);
-        tip.setLineSpacing(dp(3), 1f);
-        tip.setPadding(dp(4), dp(18), dp(4), 0);
-        root.addView(tip);
 
         homePage = scroll;
         settingsPage = buildAppPage();
@@ -497,15 +498,28 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(dp(24));
         box.setBackground(bg);
 
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
-        title.setText("发现新版本 " + version);
+        title.setText("检查更新");
         title.setTextColor(ON_SURFACE);
-        title.setTextSize(18);
+        title.setTextSize(20);
         title.setTypeface(null, Typeface.BOLD);
-        box.addView(title);
+        titleRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView closeX = new TextView(this);
+        closeX.setText("\u00D7");
+        closeX.setTextColor(ON_VARIANT);
+        closeX.setTextSize(22);
+        closeX.setPadding(dp(10), 0, dp(2), dp(2));
+        closeX.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { dlg.dismiss(); }
+        });
+        titleRow.addView(closeX);
+        box.addView(titleRow);
 
         TextView sub = new TextView(this);
-        sub.setText("当前版本 " + versionName()
+        sub.setText("发现新版本 " + version + "\n当前版本 " + versionName()
                 + (notes == null || notes.isEmpty() ? "" : "\n\n" + notes));
         sub.setTextColor(ON_VARIANT);
         sub.setTextSize(13);

@@ -295,20 +295,54 @@ public class LyricService extends Service {
         } catch (Exception ignored) {}
     }
 
+    /** 视频类应用的播放不计入歌词（B 站及其第三方客户端、主流视频平台、本机播放器）。 */
+    private static final String[] IGNORED_PKGS = {
+            "tv.danmaku.bili",
+            "com.example.piliplus",
+            "com.google.android.youtube",
+            "com.tencent.qqlive",
+            "com.qiyi.video",
+            "com.youku.phone",
+            "com.hunantv.imgo.activity",
+            "com.coloros.video",
+            "video.player.videoplayer"
+    };
+
+    private static boolean isIgnoredSession(MediaController c) {
+        try {
+            String pkg = c.getPackageName();
+            for (String p : IGNORED_PKGS) if (p.equals(pkg)) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     private void syncSessions(List<MediaController> list) {
         controllers.clear();
-        if (list != null) for (MediaController c : list) controllers.put(c.getSessionToken(), c);
+        if (list != null) {
+            for (MediaController c : list) {
+                if (isIgnoredSession(c)) continue;
+                controllers.put(c.getSessionToken(), c);
+            }
+        }
         if (active != null && !controllers.containsValue(active)) active = null;
         if (active == null) updateActive();
     }
 
     private void updateActive() {
         MediaController playing = null;
+        long playingAt = -1;
         MediaController any = null;
         for (MediaController c : controllers.values()) {
             if (any == null) any = c;
             PlaybackState ps = c.getPlaybackState();
-            if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) { playing = c; break; }
+            if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) {
+                // 多个播放器同时处于 PLAYING 时，选最近开始播放的那个
+                long at = ps.getLastPositionUpdateTime();
+                if (playing == null || at > playingAt) {
+                    playing = c;
+                    playingAt = at;
+                }
+            }
         }
         if (playing != null) active = playing;
         else if (active == null || !controllers.containsValue(active)) active = any;
@@ -507,6 +541,7 @@ public class LyricService extends Service {
     private int lastItalicMode = -1;
     private boolean lastNeutral = false;
     private int lastLayoutId = 0;
+    private long lastAudioStaticAt = 0;
     private volatile int lastPlayState = android.media.session.PlaybackState.STATE_NONE;
     private float[] audioAmps;
     private float[] audioTargets;
@@ -653,7 +688,15 @@ public class LyricService extends Service {
                     + " bridge=" + (bridgeLyric == null ? 0 : bridgeLyric.lines.size()) + "/" + (bridge.isConnected() ? 1 : 0));
         }
         String key = t + "\u0001" + a + "\u0001" + (lyricInfo == null ? "" : lyricInfo.hashCode());
+        // 桥接歌词可能滞后（还停在上一次订阅的歌），先核对它属于哪首歌
+        boolean bridgeMatches = false;
+        String bridgeTitle = bridge.getTitle();
         if (bridgeLyric != null && !bridgeLyric.isEmpty()) {
+            bridgeMatches = bridgeTitle == null || bridgeTitle.isEmpty()
+                    || bridgeTitle.equals(t)
+                    || t.contains(bridgeTitle) || bridgeTitle.contains(t);
+        }
+        if (bridgeMatches) {
             // 桥的歌词优先：直接覆盖，避免在线匹配把 Provider 的歌词换掉。
             lyric = bridgeLyric;
             lyricIsProviderLine = false;
@@ -905,12 +948,19 @@ public class LyricService extends Service {
         int lenPct = Math.max(10, Math.min(100, sp.getInt("audio_line_length", 100)));
         int aw = Math.max(60, Math.round(wDp * density) - padPx("pad_left") - padPx("pad_right"));
         int thickDp = Math.max(1, Math.min(8, sp.getInt("audio_line_thickness", 3)));
-        int audioStyle = Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0)));
-        // 封面取色直接读缓存的封面主色，不再复用 glowColor，避免和「发光行取色」联动
-        int baseColor = audioStyle <= 1 ? readSystemAccent()
-                : getSharedPreferences("settings", MODE_PRIVATE)
-                .getInt("cover_color", 0xFFFFD68A);
-        boolean deep = (audioStyle == 1 || audioStyle == 3);
+        // 播放中用外观里的四档取色；无歌/暂停时用自定义文本里的两项取色
+        boolean noSongState = title == null || title.isEmpty();
+        int baseColor;
+        boolean deep;
+        if (noSongState) {
+            int style = Math.max(0, Math.min(3, sp.getInt("audio_line_empty_style", 0)));
+            baseColor = style <= 1 ? readSystemAccent() : sp.getInt("cover_color", 0xFFFFD68A);
+            deep = (style == 1 || style == 3);
+        } else {
+            int style = Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0)));
+            baseColor = style <= 1 ? readSystemAccent() : sp.getInt("cover_color", 0xFFFFD68A);
+            deep = (style == 1 || style == 3);
+        }
         if (deep) {
             float[] hsv = new float[3];
             android.graphics.Color.colorToHSV(baseColor | 0xFF000000, hsv);
@@ -1005,8 +1055,12 @@ public class LyricService extends Service {
                 + "|" + csp.getInt("title_alpha", 100) + "|" + csp.getInt("artist_alpha", 100)
                 + "|" + csp.getInt("empty_title_alpha", 100) + "|" + csp.getInt("empty_content_alpha", 100)
                 + "|" + csp.getInt("line_spacing", 100)
+                + "|" + csp.getInt("empty_title_scale", 100) + "|" + csp.getInt("empty_content_scale", 100)
+                + "|" + csp.getInt("title_font_scale", 100) + "|" + csp.getInt("artist_font_scale", 100)
+                + "|" + csp.getInt("lyric_font_scale", 100)
                 + "|" + csp.getInt("lyric_prev_scale", 100) + "|" + csp.getInt("lyric_cur_scale", 100)
                 + "|" + csp.getInt("lyric_trans_scale", 100) + "|" + csp.getInt("lyric_next_scale", 100)
+                + "|" + csp.getInt("audio_line_empty_style", 0) + "|" + csp.getInt("content_glow_mode", 0)
                 + "|" + csp.getBoolean("lyric_base_dark", false)
                 + "|" + csp.getInt("lyric_color_style", 0)
 
@@ -1297,6 +1351,7 @@ public class LyricService extends Service {
             int visId = tier2 == 4 ? R.id.audio_line_h4 : tier2 == 8 ? R.id.audio_line_h8
                     : tier2 == 12 ? R.id.audio_line_h12
                     : tier2 == 14 ? R.id.audio_line_h14 : R.id.audio_line_h20;
+
             for (int tid : allTiers) {
                 rv.setViewVisibility(tid, audioOn && tid == visId ? View.VISIBLE : View.GONE);
             }
@@ -1304,7 +1359,10 @@ public class LyricService extends Service {
         rv.setViewPadding(R.id.content, padPx("pad_left"), padPx("pad_top"),
                 padPx("pad_right"), padPx("pad_bottom"));
         int artistGap = Math.max(0, Math.min(30, sp.getInt("artist_gap", 8)));
-        rv.setViewPadding(R.id.body, 0, Math.round(artistGap * getResources().getDisplayMetrics().density), 0, 0);
+        int gapPx = Math.round(artistGap * getResources().getDisplayMetrics().density);
+        // 把这段间距上下平分，音频线（位于 artist 与 body 之间）正好居中
+        rv.setViewPadding(R.id.body, 0, gapPx / 2, 0, 0);
+        rv.setViewPadding(R.id.artist, 0, 0, 0, gapPx - gapPx / 2);
 
         // 歌名/歌手名的透明度与阴影度（自定义 ShadowTextView 暴露 setShadowLevel）
         try {
@@ -1345,6 +1403,7 @@ public class LyricService extends Service {
                 int a = e[1] & 0xFF000000;
                 rv.setTextColor(e[0], a | lyricRgb);
             }
+
         } catch (Throwable ignored) {}
         float prevF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_prev_scale", 100) / 100f));
         float curF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_cur_scale", 100) / 100f));
