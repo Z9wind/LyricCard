@@ -67,13 +67,13 @@ ColorOS 桌面歌词小组件（AppWidget），读取播放器 MediaSession 的 
 - 桌面歌词卡片的视觉样式、`lyricInfo` 解析思路参考
   [ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge)。
   本项目借鉴其「从 MediaMetadata 的 lyricInfo 读取歌词 / 双行对照」的思路与卡片样式，代码为独立实现。
+- 背景样式的 surface / outline 取色配色、描边默认不透明度参考
+  [QPlayer](https://github.com/TIMER-err/qplayer)（Apache-2.0）。
 - 状态栏歌词、斜体（合成倾斜）做法参考
   [lyricon](https://github.com/Kifranei/lyricon)。
 - 磁贴保活与最近任务隐藏的写法参考
   [GKD](https://github.com/gkd-kit/gkd)。
-- 歌词桥接依赖 [LyricProvider](https://github.com/tomakino/LyricProvider)（外部插件，不包含在本仓库中）。
-- 悬浮歌词的 surface / outline 取色配色、描边默认不透明度参考
-  [QPlayer](https://github.com/TIMER-err/qplayer)（Apache-2.0）。
+- 歌词桥接依赖 [LyricProvider](https://github.com/tomakino/LyricProvider)
 - 色调（tone）分层与表面色、描边色的明度映射思路参考
   [Material Design 3](https://m3.material.io/)。
 
