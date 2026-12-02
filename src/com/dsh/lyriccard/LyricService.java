@@ -1050,7 +1050,8 @@ public class LyricService extends Service {
                 + "," + csp.getInt("pad_left", 14) + "," + csp.getInt("pad_right", 14)
                 + "|" + csp.getInt("corner_radius", 20) + "|" + csp.getInt("bg_alpha", 35)
                 + "|" + csp.getInt("border_width", 1)
-                + "|" + csp.getInt("border_alpha", 63) + "|" + csp.getInt("row_offset", 5)
+                + "|" + csp.getInt("border_alpha", 63) + "|" + csp.getInt("row_offset_cn", 5)
+                + "|" + csp.getInt("row_offset_foreign", 5)
                 + "|" + csp.getInt("artist_gap", 8)
                 + "|" + csp.getInt("title_alpha", 100) + "|" + csp.getInt("artist_alpha", 100)
                 + "|" + csp.getInt("empty_title_alpha", 100) + "|" + csp.getInt("empty_content_alpha", 100)
@@ -1173,7 +1174,9 @@ public class LyricService extends Service {
             int old = rsp.getInt("row_offset", 10);
             rsp.edit().putInt("row_offset", Math.round(old / 2f)).putBoolean("row_offset_half", false).apply();
         }
-        int rowOff = Math.max(0, Math.min(10, rsp.getInt("row_offset", 5))) - 5;
+        boolean hasTranslation = lyric != null && lyric.trans != null && !lyric.trans.isEmpty();
+        String rowKey = hasTranslation ? "row_offset_foreign" : "row_offset_cn";
+        int rowOff = Math.max(0, Math.min(10, rsp.getInt(rowKey, 5))) - 5;
         rows = Math.max(1, Math.min(24, rows + rowOff));
         boolean tight = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("compact", false);
         // 有用整首翻译时走原布局；无翻译时底部没有翻译行，多给两行容量，

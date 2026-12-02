@@ -173,6 +173,9 @@ public class MainActivity extends Activity {
                     }
                 });
 
+        addSlider(colors, "中文歌曲显示行数偏移", "row_offset_cn", 10, 5);
+        addSlider(colors, "外文歌曲（带翻译）显示行数偏移", "row_offset_foreign", 10, 5);
+
         groupTitle(root, "外观");
         LinearLayout look = card(root);
         addCheckGroup(look, "背景", new String[]{"默认背景（深色）", "默认背景（浅色）",
@@ -201,6 +204,7 @@ public class MainActivity extends Activity {
         addSlider(look, "背景不透明度", "bg_alpha", 100, 35);
         addSlider(look, "边框透明度", "border_alpha", 100, 63);
         addSlider(look, "背景边框粗细", "border_width", 0, 4, 1);
+        addSlider(look, "卡片圆角大小", "corner_radius", 0, 40, 20);
         addSwitch(look, "音频线", "audio_line_on", false);
         addSlider(look, "音频线粗细", "audio_line_thickness", 1, 8, 3);
         addSlider(look, "音频线高度", "audio_line_height", 20, 14);
@@ -250,8 +254,6 @@ public class MainActivity extends Activity {
         addSlider(pads, "右边距", "pad_right", 40, 14);
         addSlider(pads, "下边距", "pad_bottom", 40, 14);
         addSlider(pads, "歌词顶部间距", "artist_gap", 0, 30, 8);
-        addSlider(pads, "显示行数偏移", "row_offset", 10, 5);
-        addSlider(pads, "卡片圆角大小", "corner_radius", 0, 40, 20);
 
         groupTitle(root, "自定义文本");
         LinearLayout texts = card(root);
@@ -443,9 +445,10 @@ public class MainActivity extends Activity {
 
     private void checkUpdate(final boolean manual) {
         if (manual) android.widget.Toast.makeText(this, "正在检查更新…", android.widget.Toast.LENGTH_SHORT).show();
-        sp.edit().putLong("last_update_check", System.currentTimeMillis()).apply();
         UpdateChecker.check(this, new UpdateChecker.Callback() {
             @Override public void onResult(boolean ok, String version, final String url, String notes, String error) {
+                // 成功才记录时间，失败时下次打开还能再试
+                if (ok) sp.edit().putLong("last_update_check", System.currentTimeMillis()).apply();
                 if (!ok) {
                     if (manual) android.widget.Toast.makeText(MainActivity.this,
                             "检查失败：" + error, android.widget.Toast.LENGTH_LONG).show();
@@ -535,6 +538,12 @@ public class MainActivity extends Activity {
                 dlg.dismiss();
             }
         });
+        addButton(box, "本地下载", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dlg.dismiss();
+                downloadApk(version, url);
+            }
+        });
 
         dlg.setContentView(box);
         if (dlg.getWindow() != null) {
@@ -543,6 +552,120 @@ public class MainActivity extends Activity {
             dlg.getWindow().setLayout(w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         dlg.show();
+    }
+
+    /** 用 GitHub 直连下载 APK，失败时走镜像，保存到 Download 目录。 */
+    private android.net.Uri lastDownloadUri;
+
+    private void downloadApk(final String version, final String pageUrl) {
+        android.widget.Toast.makeText(this, "开始下载 " + version, android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String asset = pageUrl.replace("/tag/", "/download/") + "/LyricCard.apk";
+                String[] urls = {asset, "https://ghfast.top/" + asset, "https://gh-proxy.com/" + asset};
+                byte[] data = null;
+                for (String u : urls) {
+                    data = httpGet(u);
+                    if (data != null && data.length > 100000) break;
+                    data = null;
+                }
+                final boolean ok = data != null;
+                final String name = "LyricCard-" + version + ".apk";
+                if (ok) {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            android.content.ContentValues cv = new android.content.ContentValues();
+                            cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);
+                            cv.put(android.provider.MediaStore.Downloads.MIME_TYPE,
+                                    "application/vnd.android.package-archive");
+                            cv.put(android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                                    android.os.Environment.DIRECTORY_DOWNLOADS);
+                            android.net.Uri uri = getContentResolver().insert(
+                                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                            if (uri == null) throw new java.io.IOException("无法创建文件");
+                            lastDownloadUri = uri;
+                            java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                            os.write(data);
+                            os.close();
+                        } else {
+                            java.io.File dir = android.os.Environment
+                                    .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                            if (!dir.exists()) dir.mkdirs();
+                            java.io.FileOutputStream fos =
+                                    new java.io.FileOutputStream(new java.io.File(dir, name));
+                            fos.write(data);
+                            fos.close();
+                        }
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                android.widget.Toast.makeText(MainActivity.this,
+                                        "已下载到 Download/" + name, android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                        // 下载完成直接拉起系统安装器
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            try {
+                                android.net.Uri apkUri = null;
+                                // 重新查询刚才写入的 uri（在保存分支里已拿到，这里通过重新插入获取不可行，改用变量）
+                                apkUri = lastDownloadUri;
+                                if (apkUri != null) {
+                                    final android.net.Uri u = apkUri;
+                                    runOnUiThread(new Runnable() {
+                                        @Override public void run() {
+                                            try {
+                                                Intent i = new Intent(Intent.ACTION_VIEW);
+                                                i.setDataAndType(u,
+                                                        "application/vnd.android.package-archive");
+                                                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                                startActivity(i);
+                                            } catch (Throwable t) {
+                                                android.widget.Toast.makeText(MainActivity.this,
+                                                        "无法调起安装器，请到 Download 手动安装",
+                                                        android.widget.Toast.LENGTH_LONG).show();
+                                            }
+                                        }
+                                    });
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    } catch (Throwable t) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                android.widget.Toast.makeText(MainActivity.this,
+                                        "保存失败：" + t, android.widget.Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+                } else {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            android.widget.Toast.makeText(MainActivity.this,
+                                    "下载失败，请检查网络", android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }, "apk-download").start();
+    }
+
+    private byte[] httpGet(String url) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(60000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0");
+            if (c.getResponseCode() != 200) return null;
+            java.io.InputStream is = c.getInputStream();
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            is.close();
+            return bos.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private void showAbout() {
