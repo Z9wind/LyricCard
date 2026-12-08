@@ -1,8 +1,8 @@
 # LyricCard
 
-ColorOS 桌面歌词小组件（AppWidget），读取播放器 MediaSession 的 `lyricInfo` 显示逐行歌词。
+ColorOS 桌面歌词小组件（AppWidget），通过播放器 MediaSession、歌词 Provider 或在线歌词源显示实时歌词。
 
->  本项目由 AI 辅助制作
+> 本项目由 AI 辅助制作
 
 ## 演示
 
@@ -14,32 +14,30 @@ ColorOS 桌面歌词小组件（AppWidget），读取播放器 MediaSession 的 
 
 ## 功能
 
-- 桌面小组件显示当前播放音乐歌词（目前适配网易云音乐、Qplayer、Salt player）
-
-注：样式参考 ColorOS-Live-Lyrics-Bridge（Apache-2.0），详见 NOTICE。
+- 桌面实时滚动歌词，支持原文及翻译显示。
+- 自适应组件尺寸、歌词行数及排版。
+- 支持字体大小、颜色、背景、描边、边距等自定义设置。
+- 支持动态音频线及紧凑模式。
+- 目前适配网易云音乐、QPlayer、Salt Player 等播放器。
 
 ## 歌词来源与 Provider（重要）
 
-本应用只读取播放器 MediaSession 里的 `lyricInfo` 字段，多数国内播放器不会原生写入这个字段，需要一个「歌词 Provider / 插件」(该插件需lsp）把歌词桥接进去：
+本应用支持以下歌词来源：
 
-- **推荐**：[LyricProvider](https://github.com/tomakino/LyricProvider) — 按你的播放器（网易云、QQ 音乐、Salt Player 等）下载对应插件并启用。
-- 或者使用 [ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge) 的 Provider（LSPosed 模块，需要 Root）。
-- **未 Root 的用户**：打开应用里的「未root无provider兼容模式」，会通过在线歌词源（网易云 / QQ 音乐 / lrclib）匹配歌词，可能有轻微延迟。
+1. **MediaSession**：读取播放器的 `lyricInfo` 字段。多数国内播放器需要歌词 Provider（LSPosed 模块）提供歌词。
+   - 推荐：[LyricProvider](https://github.com/tomakino/LyricProvider)，按播放器下载并启用对应插件。
+   - 其他选择：[ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge) 的 Provider。
+2. **词幕（Lyricon）订阅桥**：通过公共订阅协议获取完整时间轴歌词，无需联网，兼容在 SystemUI 注册中心服务并实现相同协议的分支。
+3. **媒体标题歌词**：识别部分 Provider 写入媒体标题的当前歌词行，并自动还原歌曲信息。
+4. **在线匹配**：未 Root 用户可开启「未root无provider兼容模式」，通过网易云音乐、QQ 音乐及 LRCLIB 匹配歌词，可能存在轻微延迟。
 
-## 更多歌词来源
+## 性能与后台
 
-除了播放器写入的 `lyricInfo`，本软件还会按以下顺序寻找歌词：
-
-1. **词幕（Lyricon）订阅桥**：设备上装有词幕系 Provider 时，应用会按 Lyricon 的公共订阅协议向 SystemUI 里的中心服务订阅，直接拿到 Provider 的完整时间轴歌词，不需要联网。原版词幕与后续 fork 只要在 SystemUI 注册了中心服务都能接上，不绑定具体分支；多个词幕同时存在时保留先建立的稳定连接。
-2. **标题里的当前行**：部分 Provider 不写 `lyricInfo`，而是把当前歌词行写进媒体标题，并把歌手字段改成「歌曲名 - 歌手」。应用会自动还原歌名/歌手，并把这一行作为单行歌词显示。
-3. **在线匹配**：以上来源都没有时，仍按「未root无provider兼容模式」用歌名/歌手匹配在线歌词。
-
-## 省电与后台
-
-- 离开桌面（切到其他应用或熄屏）时暂停读取播放器和更新小组件，回到桌面立即恢复刷新；
-- 前台服务声明 `mediaPlayback` 类型并新增对应权限，适配 Android 14+ 的前台服务要求；
-- 不再写 `dbg.log` 日志文件，减少存储和内存占用；
-- 小组件实例失效（例如重装应用后）会导致更新被系统静默丢弃、歌词停住，删除桌面卡片重新添加即可恢复。
+- 实时歌词刷新，兼顾响应速度与资源占用。
+- 支持离开桌面时暂停刷新，返回桌面后恢复。
+- 支持在线歌词缓存，减少重复网络请求。
+- 支持前台服务及保活功能，适配 Android 14+ 前台服务要求。
+- 若重装应用后歌词停止更新，可删除桌面小组件并重新添加。
 
 ## 构建
 
@@ -47,29 +45,23 @@ ColorOS 桌面歌词小组件（AppWidget），读取播放器 MediaSession 的 
 ./build.sh
 ```
 
-需要 aapt2、d8、apksigner（Android build-tools）与一个可用的 keystore（`build/debug.keystore`）。
+需要 aapt2、d8、apksigner（Android build-tools）及可用的 keystore（`build/debug.keystore`）。
 
 ## 来源与致谢
 
-- 桌面歌词卡片的视觉样式、`lyricInfo` 解析思路参考
-  [ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge)。
-  本项目借鉴其「从 MediaMetadata 的 lyricInfo 读取歌词 / 双行对照」的思路与卡片样式，代码为独立实现。
-- 背景样式的 surface / outline 取色配色、描边默认不透明度参考
-  [QPlayer](https://github.com/TIMER-err/qplayer)（Apache-2.0）。
-- 状态栏歌词、斜体（合成倾斜）做法参考
-  [lyricon](https://github.com/Kifranei/lyricon)。
-- 磁贴保活与最近任务隐藏的写法参考
-  [GKD](https://github.com/gkd-kit/gkd)。
-- 歌词桥接依赖 [LyricProvider](https://github.com/tomakino/LyricProvider)
-- 色调（tone）分层与表面色、描边色的明度映射思路参考
-  [Material Design 3](https://m3.material.io/)。
+- [ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge)（Apache-2.0）：桌面歌词卡片样式、`lyricInfo` 解析及双行对照思路。
+- [QPlayer](https://github.com/TIMER-err/qplayer)（Apache-2.0）：surface / outline 取色配色及描边样式。
+- [lyricon](https://github.com/Kifranei/lyricon)：歌词订阅协议、状态栏歌词及斜体实现思路。
+- [GKD](https://github.com/gkd-kit/gkd)：磁贴保活及最近任务隐藏思路。
+- [LyricProvider](https://github.com/tomakino/LyricProvider)：歌词桥接支持。
+- [Material Design 3](https://m3.material.io/)：色调（tone）分层、表面色及描边色映射思路。
 
-以上项目与产品仅作思路与样式参考，本项目为独立实现，未复制其源代码或资源文件。
+感谢以上项目及其开发者。本项目为独立实现，参考相关项目的设计与实现思路，未复制其源代码或资源文件。
 
-## 说明
-
-- 请遵守上述参考项目各自的许可证。
+相关版权及许可说明见 [NOTICE](NOTICE)，请遵守各参考项目的许可证。
 
 ## License
 
-Apache License 2.0，见 [LICENSE](LICENSE)。Copyright 2026 LyricCard contributors。
+Apache License 2.0，见 [LICENSE](LICENSE)。
+
+Copyright 2026 LyricCard contributors.
