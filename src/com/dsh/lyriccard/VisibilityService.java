@@ -20,12 +20,17 @@ public class VisibilityService extends Service {
     static volatile long lastEventAt = 0;
     /** LSP 报告的桌面可见状态。 */
     static volatile boolean lspVisible = true;
+    static volatile Runnable onDesktopVisible;
 
     private final Messenger messenger = new Messenger(new Handler(android.os.Looper.getMainLooper()) {
         @Override public void handleMessage(Message msg) {
             if (msg.what == MSG_VISIBLE) {
                 lspVisible = msg.arg1 != 0;
                 lastEventAt = android.os.SystemClock.elapsedRealtime();
+                if (lspVisible) {
+                    Runnable callback = onDesktopVisible;
+                    if (callback != null) callback.run();
+                }
                 Log.i("LyricVis", "lsp visible=" + lspVisible);
             }
         }

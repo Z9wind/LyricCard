@@ -206,9 +206,21 @@ public class MainActivity extends Activity {
         addSlider(look, "背景边框粗细", "border_width", 0, 4, 1);
         addSlider(look, "卡片圆角大小", "corner_radius", 0, 40, 20);
         addSwitch(look, "音频线", "audio_line_on", false);
+        addCheckGroup(look, "音频线帧率",
+                new String[]{"默认", "30 FPS", "60 FPS"},
+                fpsIndex(sp.getInt("audio_line_fps", 0)), false,
+                new java.util.function.IntConsumer() {
+                    @Override public void accept(int idx) {
+                        int fps = idx == 1 ? 30 : idx == 2 ? 60 : 0;
+                        sp.edit().putInt("audio_line_fps", fps).apply();
+                        LyricService.start(MainActivity.this);
+                    }
+                });
         addSlider(look, "音频线粗细", "audio_line_thickness", 1, 8, 3);
         addSlider(look, "音频线高度", "audio_line_height", 20, 14);
         addSlider(look, "音频线长度", "audio_line_length", 100, 100);
+        addSlider(look, "音频线圆角", "audio_line_corner", 0, 100, 100);
+        addSlider(look, "音频线间距", "audio_line_gap_ratio", 200, 75);
         addCheckGroup(look, "音频线取色（播放中）", new String[]{"系统色（浅色）", "系统色（深色）",
                         "封面取色（浅色）", "封面取色（深色）"},
                 Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0))), false,
@@ -231,18 +243,18 @@ public class MainActivity extends Activity {
         groupTitle(root, "文本样式");
         LinearLayout fonts = card(root);
         addSlider(fonts, "行距", "line_spacing", 100, 200, 100);
-        addSlider(fonts, "歌名文本大小", "title_font_scale", 70, 160, 100);
+        addSlider(fonts, "歌名文本大小", "title_font_scale", 30, 250, 100);
         addSlider(fonts, "歌名透明度", "title_alpha", 100, 100);
-        addSlider(fonts, "歌手名文本大小", "artist_font_scale", 70, 160, 100);
+        addSlider(fonts, "歌手名文本大小", "artist_font_scale", 30, 250, 100);
         addSlider(fonts, "歌手名透明度", "artist_alpha", 100, 100);
-        addSlider(fonts, "歌词文本大小（总开关）", "lyric_font_scale", 70, 160, 100);
-        addSlider(fonts, "历史歌词文本大小", "lyric_prev_scale", 70, 160, 100);
-        addSlider(fonts, "当前歌词文本大小", "lyric_cur_scale", 70, 160, 100);
-        addSlider(fonts, "翻译文本大小", "lyric_trans_scale", 70, 160, 100);
-        addSlider(fonts, "即将播放歌词文本大小", "lyric_next_scale", 70, 160, 100);
-        addSlider(fonts, "自定义标题栏文本大小", "empty_title_scale", 70, 160, 100);
+        addSlider(fonts, "歌词文本大小（总开关）", "lyric_font_scale", 30, 250, 100);
+        addSlider(fonts, "历史歌词文本大小", "lyric_prev_scale", 30, 250, 100);
+        addSlider(fonts, "当前歌词文本大小", "lyric_cur_scale", 30, 250, 100);
+        addSlider(fonts, "翻译文本大小", "lyric_trans_scale", 30, 250, 100);
+        addSlider(fonts, "即将播放歌词文本大小", "lyric_next_scale", 30, 250, 100);
+        addSlider(fonts, "自定义标题栏文本大小", "empty_title_scale", 30, 250, 100);
         addSlider(fonts, "自定义标题栏文本透明度", "empty_title_alpha", 100, 100);
-        addSlider(fonts, "自定义内容栏文本大小", "empty_content_scale", 70, 160, 100);
+        addSlider(fonts, "自定义内容栏文本大小", "empty_content_scale", 30, 250, 100);
         addSlider(fonts, "自定义内容栏文本透明度", "empty_content_alpha", 100, 100);
         addItalicMode(fonts);
 
@@ -358,6 +370,61 @@ public class MainActivity extends Activity {
         LinearLayout actions = card(root);
         addButton(actions, "检查更新", new View.OnClickListener() {
             @Override public void onClick(View view) { checkUpdate(true); }
+        });
+
+        LinearLayout dev = card(root);
+        TextView devTitle = new TextView(this);
+        devTitle.setText("开发者模式");
+        devTitle.setTextColor(ON_SURFACE);
+        devTitle.setTextSize(15);
+        devTitle.setTypeface(null, Typeface.BOLD);
+        dev.addView(devTitle);
+
+        TextView devDesc = new TextView(this);
+        devDesc.setText("开启诊断日志，用于排查歌词识别及刷新异常。");
+        devDesc.setTextColor(ON_VARIANT);
+        devDesc.setTextSize(12);
+        devDesc.setPadding(0, dp(4), 0, dp(8));
+        dev.addView(devDesc);
+
+        final android.widget.CheckBox devMode = new android.widget.CheckBox(this);
+        devMode.setText("开发者模式");
+        devMode.setTextSize(14);
+        devMode.setTextColor(ON_SURFACE);
+        devMode.setButtonTintList(ColorStateList.valueOf(accent));
+        devMode.setChecked(sp.getBoolean("developer_mode", false));
+        dev.addView(devMode);
+
+        final TextView exportBtn = actionText("导出诊断报告");
+        final TextView clearBtn = actionText("清空诊断记录");
+        dev.addView(exportBtn);
+        dev.addView(clearBtn);
+
+        final Runnable syncDev = new Runnable() {
+            @Override public void run() {
+                int v = devMode.isChecked() ? View.VISIBLE : View.GONE;
+                exportBtn.setVisibility(v);
+                clearBtn.setVisibility(v);
+            }
+        };
+        syncDev.run();
+
+        devMode.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
+                sp.edit().putBoolean("developer_mode", checked).apply();
+                if (!checked) DiagnosticLog.clear();
+                syncDev.run();
+            }
+        });
+        exportBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { exportDiagnosticReport(); }
+        });
+        clearBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                DiagnosticLog.clear();
+                android.widget.Toast.makeText(MainActivity.this,
+                        "诊断记录已清空", android.widget.Toast.LENGTH_SHORT).show();
+            }
         });
 
         return sc;
@@ -668,6 +735,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static int fpsIndex(int fps) {
+        return fps == 30 ? 1 : fps == 60 ? 2 : 0;
+    }
+
     private void showAbout() {
         String msg = "版本 " + versionName() + "\n\n"
                 + "开源仓库：\n" + UpdateChecker.repoUrl() + "\n\n"
@@ -689,6 +760,135 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton("关闭", null)
                 .show();
+    }
+
+    private TextView actionText(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(14);
+        tv.setTextColor(accent);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setPadding(0, dp(12), 0, dp(12));
+        return tv;
+    }
+
+    private void exportDiagnosticReport() {
+        final java.util.List<String> lines = DiagnosticLog.snapshot();
+        if (lines.isEmpty()) {
+            android.widget.Toast.makeText(this, "暂无诊断记录",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String header = buildDiagHeader(lines.size());
+        new Thread(new Runnable() {
+            @Override public void run() {
+                boolean ok = saveDiagnosticReport(header, lines);
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        android.widget.Toast.makeText(MainActivity.this,
+                                ok ? "诊断报告已保存至Download/LyricCard/"
+                                        : "诊断报告导出失败",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }, "diag-export").start();
+    }
+
+    private String buildDiagHeader(int count) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("应用：LyricCard\n");
+        sb.append("versionName：").append(versionName()).append('\n');
+        int code = 0;
+        try { code = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+        catch (Throwable ignored) {}
+        sb.append("versionCode：").append(code).append('\n');
+        sb.append("生成时间：").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
+                java.util.Locale.US).format(new java.util.Date())).append('\n');
+        sb.append("品牌：").append(android.os.Build.BRAND).append('\n');
+        sb.append("型号：").append(android.os.Build.MODEL).append('\n');
+        sb.append("Android：").append(android.os.Build.VERSION.RELEASE).append('\n');
+        sb.append("SDK：").append(android.os.Build.VERSION.SDK_INT).append('\n');
+        sb.append("记录条数：").append(count).append('\n');
+        sb.append("淘汰条数：").append(DiagnosticLog.droppedCount()).append('\n');
+        sb.append("----------\n");
+        return sb.toString();
+    }
+
+    private boolean saveDiagnosticReport(String header, java.util.List<String> lines) {
+        StringBuilder sb = new StringBuilder(header);
+        for (String line : lines) sb.append(line).append('\n');
+        byte[] data;
+        try { data = sb.toString().getBytes("UTF-8"); }
+        catch (Throwable t) { return false; }
+        String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",
+                java.util.Locale.US).format(new java.util.Date());
+        if (Build.VERSION.SDK_INT >= 29) {
+            android.net.Uri uri = null;
+            try {
+                android.content.ContentValues cv = new android.content.ContentValues();
+                String name = "LyricCard-Diag-" + stamp + ".txt";
+                int suffix = 1;
+                while (nameExists("LyricCard-Diag-" + stamp, suffix)) {
+                    name = "LyricCard-Diag-" + stamp + "-" + suffix + ".txt";
+                    suffix++;
+                }
+                cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);
+                cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain");
+                cv.put(android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                        android.os.Environment.DIRECTORY_DOWNLOADS + "/LyricCard/");
+                cv.put(android.provider.MediaStore.Downloads.IS_PENDING, 1);
+                uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) return false;
+                java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                os.write(data);
+                os.close();
+                android.content.ContentValues done = new android.content.ContentValues();
+                done.put(android.provider.MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(uri, done, null, null);
+                return true;
+            } catch (Throwable t) {
+                if (uri != null) {
+                    try { getContentResolver().delete(uri, null, null); } catch (Throwable ignored) {}
+                }
+                return false;
+            }
+        }
+        try {
+            java.io.File dir = new java.io.File(android.os.Environment
+                    .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+                    "LyricCard");
+            if (!dir.exists()) dir.mkdirs();
+            java.io.File f = new java.io.File(dir, "LyricCard-Diag-" + stamp + ".txt");
+            int suffix = 1;
+            while (f.exists()) {
+                f = new java.io.File(dir, "LyricCard-Diag-" + stamp + "-" + suffix + ".txt");
+                suffix++;
+            }
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+            fos.write(data);
+            fos.close();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private boolean nameExists(String base, int suffix) {
+        try {
+            android.net.Uri uri = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            String[] proj = {android.provider.MediaStore.Downloads._ID};
+            String sel = android.provider.MediaStore.Downloads.DISPLAY_NAME + "=?";
+            String name = suffix <= 0 ? base + ".txt" : base + "-" + suffix + ".txt";
+            android.database.Cursor c = getContentResolver().query(uri, proj, sel,
+                    new String[]{name}, null);
+            boolean exists = c != null && c.getCount() > 0;
+            if (c != null) c.close();
+            return exists;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** 让状态栏/导航栏颜色跟随页面底色，并按明暗自动切换图标颜色。 */

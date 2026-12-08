@@ -55,19 +55,51 @@ public final class LyriconBridge {
     private SubscriberBinder binderRef;
     private RemoteService remoteRef;
 
-    private volatile Lyric lyric;
-    private volatile String songTitle = "";
-    private volatile String songArtist = "";
-    private volatile long songDuration;
+    public static final class SongSnapshot {
+        public final Lyric lyric;
+        public final String title;
+        public final String artist;
+        public final long duration;
+        public final long revision;
+
+        SongSnapshot(Lyric lyric, String title, String artist, long duration, long revision) {
+            this.lyric = lyric;
+            this.title = title == null ? "" : title;
+            this.artist = artist == null ? "" : artist;
+            this.duration = Math.max(0L, duration);
+            this.revision = revision;
+        }
+    }
+
+    private long songRevision = 0L;
+    private volatile SongSnapshot song = new SongSnapshot(null, "", "", 0L, 0L);
+    private byte[] lastProviderBytes;
 
     private LyriconBridge(Context c) { ctx = c; }
 
-    /** 桥拿到的完整歌词；没有时返回 null。 */
-    public Lyric getLyric() { return lyric; }
-    public String getTitle() { return songTitle; }
-    public String getArtist() { return songArtist; }
-    public long getDuration() { return songDuration; }
+    public SongSnapshot getSongSnapshot() { return song; }
+
+    public Lyric getLyric() { return song.lyric; }
+    public String getTitle() { return song.title; }
+    public String getArtist() { return song.artist; }
+    public long getDuration() { return song.duration; }
     public boolean isConnected() { return connected; }
+
+    private synchronized void clearSong() {
+        song = new SongSnapshot(null, "", "", 0L, ++songRevision);
+    }
+
+    private synchronized void onProviderChanged(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            lastProviderBytes = null;
+            clearSong();
+            return;
+        }
+        if (!java.util.Arrays.equals(lastProviderBytes, bytes)) {
+            lastProviderBytes = bytes.clone();
+            clearSong();
+        }
+    }
 
     private final Runnable retry = new Runnable() {
         @Override public void run() {
@@ -85,6 +117,8 @@ public final class LyriconBridge {
             if (ACTION_BOOT.equals(i.getAction())) {
                 connected = false;
                 retryCount = 0;
+                lastProviderBytes = null;
+                clearSong();
                 sendRegister();
             }
         }
@@ -116,7 +150,8 @@ public final class LyriconBridge {
             r.disconnectQuietly();
         }
         main.removeCallbacksAndMessages(null);
-        lyric = null;
+        lastProviderBytes = null;
+        clearSong();
     }
 
     private void sendRegister() {
@@ -142,7 +177,7 @@ public final class LyriconBridge {
                 @Override public void run() {
                     connected = false;
                     remoteRef = null;
-                    lyric = null;
+                    clearSong();
                     if (registered) sendRegister();
                 }
             });
@@ -171,9 +206,9 @@ public final class LyriconBridge {
         });
     }
 
-    private void onSongBytes(byte[] bytes) {
+    private synchronized void onSongBytes(byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
-            lyric = null;
+            clearSong();
             return;
         }
         try {
@@ -199,12 +234,9 @@ public final class LyriconBridge {
             }
             l.sort();
             if (!l.lines.isEmpty()) {
-                lyric = l;
-                songTitle = name == null ? "" : name;
-                songArtist = artist == null ? "" : artist;
-                songDuration = dur;
+                song = new SongSnapshot(l, name, artist, dur, ++songRevision);
             } else {
-                lyric = null;
+                clearSong();
             }
         } catch (Throwable t) {
             Log.w(TAG, "parse song failed", t);
@@ -260,9 +292,11 @@ public final class LyriconBridge {
             }
             data.enforceInterface(D_LISTENER);
             switch (code) {
-                case 1: // onActiveProviderChanged(byte[])
-                    data.createByteArray();
+                case 1: { // onActiveProviderChanged(byte[])
+                    byte[] provider = data.createByteArray();
+                    onProviderChanged(provider);
                     break;
+                }
                 case 2: { // onSongChanged(byte[])
                     byte[] song = data.createByteArray();
                     onSongBytes(song);
