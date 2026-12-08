@@ -1468,130 +1468,83 @@ public class LyricService extends Service {
             if (k == 16) continue;
             rv.setViewVisibility(rowIds[k], View.GONE);
         }
-        // 普通模式最终排版：统一上下文句数 + 真实测量高度
-        int limitPx2 = Math.max(0, contentHpx - Math.round(1f * dens));
-        if (!tight) {
-            while (rows > 0 && simulateHeight(rows, cur, trans, title, artist, lyric, idx, w,
-                    contentWpx, scale, titleFactor, artistFactor, lyricFactor, rsp,
-                    songHasTrans, itTitle, itArtist, itPrev, itNext, itTrans, itCurrent,
-                    audioVisibleNow(rsp)) > limitPx2) {
-                rows--;
-            }
-        }
         if (idx >= 0 && n > 0) {
-            int curShow = tight ? 2 : 8;
+            int curNeed = lineCount(mp2, cur, availW);
+            int curShow = tight ? Math.min(curNeed, 2) : 8;
+            int rem = (!tight && rows == 0) ? 0 : Math.max(0, cap - Math.min(curNeed, 8));
+            int upAvail = 0;
+            for (int i = idx - 1; i >= 0 && (idx - i) <= 10; i--) {
+                upAvail += lineCount(mp2, lyric.lines.get(i).text, availW);
+            }
+            int downAvail = 0;
+            for (int i = idx + 1; i < n && (i - idx) <= 10; i++) {
+                downAvail += lineCount(mp2, lyric.lines.get(i).text, availW);
+            }
+            int upBudget = 0, downBudget = 0;
+            if (!tight) {
+                upBudget = Math.min(rem / 2, upAvail);
+                downBudget = Math.min(rem - upBudget, downAvail);
+            }
+            android.util.Log.i("LyricCardSize", "h=" + h + " rows=" + rows + " cap=" + cap
+                    + " up=" + upBudget + " down=" + downBudget + " cur=" + curNeed);
             rv.setInt(R.id.text_a, "setMaxLines", curShow);
             rv.setInt(R.id.text_b, "setMaxLines", curShow);
-            if (tight) {
-                for (int k = 0; k < 33; k++) {
-                    if (k == 16) continue;
-                    rv.setViewVisibility(rowIds[k], View.GONE);
-                }
-            } else {
-                int[] counts = getContextCounts(rows, idx, n);
-                int upCount = counts[0];
-                int downCount = counts[1];
-                for (int k = 0; k < 33; k++) {
-                    if (k == 16) continue;
-                    rv.setViewVisibility(rowIds[k], View.GONE);
-                }
-                for (int j = 0; j < upCount; j++) {
-                    int viewId = rowIds[15 - j];
-                    String t = lyric.lines.get(idx - 1 - j).text;
-                    rv.setTextViewText(viewId, italic(t, itPrev));
-                    rv.setInt(viewId, "setMaxLines", 8);
-                    rv.setViewVisibility(viewId, View.VISIBLE);
-                }
-                for (int j = 0; j < downCount; j++) {
-                    int viewId = rowIds[17 + j];
-                    String t = lyric.lines.get(idx + 1 + j).text;
-                    rv.setTextViewText(viewId, italic(t, itNext));
-                    rv.setInt(viewId, "setMaxLines", 8);
-                    rv.setViewVisibility(viewId, View.VISIBLE);
-                }
 
-                // 空白补偿：仅中段、无翻译时执行
-                int lsPctB = Math.max(100, Math.min(200, rsp.getInt("line_spacing", 100)));
-                int rowPadB = Math.round((lsPctB - 100) / 100f * 8f * dens) / 2;
-                int marginB = Math.round(2f * dens);
-                boolean middle = idx >= rows / 2 && n - idx - 1 >= (rows + 1) / 2;
-                if (!songHasTrans && rows > 0 && idx > 0 && idx < n - 1 && middle) {
-                    int requiredPx = simulateHeight(rows, cur, trans, title, artist, lyric, idx, w,
-                            contentWpx, scale, titleFactor, artistFactor, lyricFactor, rsp,
-                            songHasTrans, itTitle, itArtist, itPrev, itNext, itTrans,
-                            itCurrent, audioVisibleNow(rsp));
-                    int sparePx = Math.max(0, limitPx2 - requiredPx);
-                    float prevSpB = 11f * scale * lyricFactor
-                            * fontFactor(rsp.getInt("lyric_prev_scale", 100));
-                    float nextSpB = 11f * scale * lyricFactor
-                            * fontFactor(rsp.getInt("lyric_next_scale", 100));
-                    int blankPrevPx = measureText(" ", prevSpB, contentWpx, 1, false, rowPadB).heightPx;
-                    int blankNextPx = measureText(" ", nextSpB, contentWpx, 1, false, rowPadB).heightPx;
-                    int upHeightPx = 0, downHeightPx = 0;
-                    for (int j = 0; j < upCount; j++) {
-                        String t = lyric.lines.get(idx - 1 - j).text;
-                        upHeightPx += measureText(italic(t, itPrev), prevSpB, contentWpx, 8,
-                                false, rowPadB).heightPx;
-                        if (j == 0) upHeightPx += marginB;
-                    }
-                    for (int j = 0; j < downCount; j++) {
-                        String t = lyric.lines.get(idx + 1 + j).text;
-                        downHeightPx += measureText(italic(t, itNext), nextSpB, contentWpx, 8,
-                                false, rowPadB).heightPx;
-                        if (j <= 1) downHeightPx += marginB;
-                    }
-                    int fillUp = 0, fillDown = 0;
-                    while (sparePx > 0) {
-                        int diff = downHeightPx - upHeightPx;
-                        if (diff > 0 && upCount + fillUp < 16) {
-                            int slot = upCount + fillUp;
-                            int cost = blankPrevPx + (slot == 0 ? marginB : 0);
-                            if (cost <= 0 || cost > sparePx || Math.abs(diff - cost) >= Math.abs(diff)) break;
-                            fillUp++;
-                            upHeightPx += cost;
-                            sparePx -= cost;
-                        } else if (diff < 0 && downCount + fillDown < 16) {
-                            int slot = downCount + fillDown;
-                            int cost = blankNextPx + (slot <= 1 ? marginB : 0);
-                            if (cost <= 0 || cost > sparePx || Math.abs(diff + cost) >= Math.abs(diff)) break;
-                            fillDown++;
-                            downHeightPx += cost;
-                            sparePx -= cost;
-                        } else {
-                            break;
-                        }
-                    }
-                    for (int f = 0; f < fillUp; f++) {
-                        int id = rowIds[15 - upCount - f];
-                        rv.setTextViewText(id, " ");
-                        rv.setInt(id, "setMaxLines", 1);
-                        rv.setViewVisibility(id, View.VISIBLE);
-                    }
-                    for (int f = 0; f < fillDown; f++) {
-                        int id = rowIds[17 + downCount + f];
-                        rv.setTextViewText(id, " ");
-                        rv.setInt(id, "setMaxLines", 1);
-                        rv.setViewVisibility(id, View.VISIBLE);
-                    }
+            int used = 0;
+            int upCount = 0, upLines = 0, downLines = 0;
+            for (int i = idx - 1; i >= 0 && used < 16 && upBudget > 0; i--, used++) {
+                String t = lyric.lines.get(i).text;
+                int show = Math.min(lineCount(mp2, t, availW), upBudget);
+                int viewId = rowIds[15 - used];
+                rv.setTextViewText(viewId, italic(t, itPrev));
+                rv.setInt(viewId, "setMaxLines", show);
+                rv.setViewVisibility(viewId, View.VISIBLE);
+                upBudget -= show;
+                upLines += show;
+            }
+            upCount = used;
+            used = 0;
+            for (int i = idx + 1; i < n && used < 16 && downBudget > 0; i++, used++) {
+                String t = lyric.lines.get(i).text;
+                int show = Math.min(lineCount(mp2, t, availW), downBudget);
+                int viewId = rowIds[17 + used];
+                rv.setTextViewText(viewId, italic(t, itNext));
+                rv.setInt(viewId, "setMaxLines", show);
+                rv.setViewVisibility(viewId, View.VISIBLE);
+                downBudget -= show;
+                downLines += show;
+            }
+            int downCount = used;
+            // 无翻译且上方有歌词时，用空行补平上下，让当前行落在卡片垂直中心；
+            // 前奏/歌曲开头（上方没有歌词）不填充，保持贴顶。
+            if (rows > 0 && !songHasTrans && !tight && upAvail > 0) {
+                float lineH11 = textHeight(11f);
+                float ratio = lineH / lineH11;
+                // 上下可用空间换算成 11sp 行，保证填充不会把内容推出卡片
+                float totalUnits = Math.max(0f, rows - Math.min(curNeed, 8)) * ratio;
+                float upUnits = upLines * ratio;
+                float downUnits = downLines * ratio;
+                float spare = totalUnits - upUnits - downUnits;
+                float diff = downUnits - upUnits;
+                int fillUp = spare > 0 ? Math.round(Math.max(0f, (spare + diff) / 2f)) : 0;
+                int fillDown = spare > 0 ? Math.round(Math.max(0f, (spare - diff) / 2f)) : 0;
+                fillUp = Math.min(fillUp, 16 - upCount);
+                fillDown = Math.min(fillDown, 16 - downCount);
+                for (int f = 0; f < fillUp; f++) {
+                    int viewId = rowIds[15 - upCount - f];
+                    rv.setTextViewText(viewId, " ");
+                    rv.setInt(viewId, "setMaxLines", 1);
+                    rv.setViewVisibility(viewId, View.VISIBLE);
+                }
+                for (int f = 0; f < fillDown; f++) {
+                    int viewId = rowIds[17 + downCount + f];
+                    rv.setTextViewText(viewId, " ");
+                    rv.setInt(viewId, "setMaxLines", 1);
+                    rv.setViewVisibility(viewId, View.VISIBLE);
                 }
             }
         }
-
         boolean glowOn = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("glow", true);
-        if (!tight) {
-            int lsPctC = Math.max(100, Math.min(200, rsp.getInt("line_spacing", 100)));
-            int rowPadC = Math.round((lsPctC - 100) / 100f * 8f * dens) / 2;
-            int[] currentIds = {R.id.text_a, R.id.text_b, R.id.glow_a, R.id.glow_b};
-            for (int id : currentIds) {
-                rv.setInt(id, "setMaxLines", 8);
-                rv.setViewPadding(id, 0, rowPadC, 0, rowPadC);
-            }
-            int[] transIds = {R.id.line_trans, R.id.line_trans_plain};
-            for (int id : transIds) {
-                rv.setInt(id, "setMaxLines", 3);
-                rv.setViewPadding(id, 0, rowPadC, 0, rowPadC);
-            }
-        }
         rv.setTextViewText(R.id.line_trans, italic(trans, itTrans));
         rv.setTextViewText(R.id.line_trans_plain, italic(trans, itTrans));
         rv.setViewVisibility(R.id.line_trans, (!trans.isEmpty() && glowOn) ? View.VISIBLE : View.GONE);
@@ -1914,18 +1867,6 @@ public class LyricService extends Service {
     }
 
     /** 按 3.3.3 的分配规则模拟候选容量，返回真实总高度（px）。 */
-    /** 中段均分，两端自动补足可用歌词。 */
-    private static int[] getContextCounts(int rows, int idx, int n) {
-        if (idx < 0 || idx >= n || rows <= 0) return new int[]{0, 0};
-        int rem = Math.max(0, Math.min(24, rows));
-        int upAvail = Math.min(16, idx);
-        int downAvail = Math.min(16, n - idx - 1);
-        int up = Math.min(rem / 2, upAvail);
-        int down = Math.min(rem - up, downAvail);
-        up = Math.min(rem - down, upAvail);
-        return new int[]{up, down};
-    }
-
     private int simulateHeight(int rows, String cur, String trans, String title, String artist,
                                Lyric lyric, int idx, int w, int contentWidthPx, float scale,
                                float titleFactor, float artistFactor, float lyricFactor,
@@ -1980,20 +1921,56 @@ public class LyricService extends Service {
         if (rows == 0) return total;
         int n = lyric == null ? 0 : lyric.lines.size();
         if (idx >= 0 && n > 0) {
-            int[] counts = getContextCounts(rows, idx, n);
-            int upCount = counts[0];
-            int downCount = counts[1];
-            for (int j = 0; j < upCount; j++) {
-                String t = lyric.lines.get(idx - 1 - j).text;
-                total += measureText(italic(t, itPrev), prevSp, widthPx, 8,
-                        false, rowPad).heightPx;
-                if (j == 0) total += margin1;
+            int cap = Math.max(1, rows + 1);
+            int rem = Math.max(0, cap - Math.min(curNeed, 8));
+            int upAvail = 0;
+            for (int i = idx - 1; i >= 0 && (idx - i) <= 10; i--) {
+                upAvail += lineCount(mp, lyric.lines.get(i).text, availW);
             }
-            for (int j = 0; j < downCount; j++) {
-                String t = lyric.lines.get(idx + 1 + j).text;
-                total += measureText(italic(t, itNext), nextSp, widthPx, 8,
-                        false, rowPad).heightPx;
-                if (j <= 1) total += margin1;
+            int downAvail = 0;
+            for (int i = idx + 1; i < n && (i - idx) <= 10; i++) {
+                downAvail += lineCount(mp, lyric.lines.get(i).text, availW);
+            }
+            int upBudget = Math.min(rem / 2, upAvail);
+            int downBudget = Math.min(rem - upBudget, downAvail);
+            int upUsed = 0, downUsed = 0;
+            int upLines = 0, downLines = 0;
+            for (int i = idx - 1; i >= 0 && upUsed < 16 && upBudget > 0; i--, upUsed++) {
+                String t = lyric.lines.get(i).text;
+                int show = Math.min(lineCount(mp, t, availW), upBudget);
+                if (show <= 0) break;
+                int m = (upUsed == 0) ? margin1 : 0; // 仅 line_prev 有 2dp margin
+                total += measureText(italic(t, itPrev), prevSp, widthPx, show, false, rowPad).heightPx
+                        + m;
+                upBudget -= show;
+                upLines += show;
+            }
+            for (int i = idx + 1; i < n && downUsed < 16 && downBudget > 0; i++, downUsed++) {
+                String t = lyric.lines.get(i).text;
+                int show = Math.min(lineCount(mp, t, availW), downBudget);
+                if (show <= 0) break;
+                int m = (downUsed <= 1) ? margin1 : 0; // line_next / line_next2 有 2dp
+                total += measureText(italic(t, itNext), nextSp, widthPx, show, false, rowPad).heightPx
+                        + m;
+                downBudget -= show;
+                downLines += show;
+            }
+            if (!songHasTrans && upAvail > 0) {
+                float lineH = textHeight(17f);
+                float lineH11 = textHeight(11f);
+                float ratio = lineH11 > 0 ? lineH / lineH11 : 1f;
+                float totalUnits = Math.max(0f, rows - Math.min(curNeed, 8)) * ratio;
+                float upUnits = upLines * ratio;
+                float downUnits = downLines * ratio;
+                float spare = totalUnits - upUnits - downUnits;
+                float diff = downUnits - upUnits;
+                int fillUp = spare > 0 ? Math.round(Math.max(0f, (spare + diff) / 2f)) : 0;
+                int fillDown = spare > 0 ? Math.round(Math.max(0f, (spare - diff) / 2f)) : 0;
+                fillUp = Math.min(fillUp, 16 - upUsed);
+                fillDown = Math.min(fillDown, 16 - downUsed);
+                int blankHPrev = measureText(" ", prevSp, widthPx, 1, false, rowPad).heightPx;
+                int blankHDown = measureText(" ", nextSp, widthPx, 1, false, rowPad).heightPx;
+                total += fillUp * blankHPrev + fillDown * blankHDown;
             }
         }
         return total;
