@@ -209,8 +209,6 @@ public class MainActivity extends Activity {
         addSlider(look, "音频线粗细", "audio_line_thickness", 1, 8, 3);
         addSlider(look, "音频线高度", "audio_line_height", 20, 14);
         addSlider(look, "音频线长度", "audio_line_length", 100, 100);
-        addSlider(look, "音频线圆角", "audio_line_corner", 0, 100, 100);
-        addSlider(look, "音频线间距", "audio_line_gap_ratio", 200, 75);
         addCheckGroup(look, "音频线取色（播放中）", new String[]{"系统色（浅色）", "系统色（深色）",
                         "封面取色（浅色）", "封面取色（深色）"},
                 Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0))), false,
@@ -233,18 +231,18 @@ public class MainActivity extends Activity {
         groupTitle(root, "文本样式");
         LinearLayout fonts = card(root);
         addSlider(fonts, "行距", "line_spacing", 100, 200, 100);
-        addSlider(fonts, "歌名文本大小", "title_font_scale", 30, 250, 100);
+        addSlider(fonts, "歌名文本大小", "title_font_scale", 70, 160, 100);
         addSlider(fonts, "歌名透明度", "title_alpha", 100, 100);
-        addSlider(fonts, "歌手名文本大小", "artist_font_scale", 30, 250, 100);
+        addSlider(fonts, "歌手名文本大小", "artist_font_scale", 70, 160, 100);
         addSlider(fonts, "歌手名透明度", "artist_alpha", 100, 100);
-        addSlider(fonts, "歌词文本大小（总开关）", "lyric_font_scale", 30, 250, 100);
-        addSlider(fonts, "历史歌词文本大小", "lyric_prev_scale", 30, 250, 100);
-        addSlider(fonts, "当前歌词文本大小", "lyric_cur_scale", 30, 250, 100);
-        addSlider(fonts, "翻译文本大小", "lyric_trans_scale", 30, 250, 100);
-        addSlider(fonts, "即将播放歌词文本大小", "lyric_next_scale", 30, 250, 100);
-        addSlider(fonts, "自定义标题栏文本大小", "empty_title_scale", 30, 250, 100);
+        addSlider(fonts, "歌词文本大小（总开关）", "lyric_font_scale", 70, 160, 100);
+        addSlider(fonts, "历史歌词文本大小", "lyric_prev_scale", 70, 160, 100);
+        addSlider(fonts, "当前歌词文本大小", "lyric_cur_scale", 70, 160, 100);
+        addSlider(fonts, "翻译文本大小", "lyric_trans_scale", 70, 160, 100);
+        addSlider(fonts, "即将播放歌词文本大小", "lyric_next_scale", 70, 160, 100);
+        addSlider(fonts, "自定义标题栏文本大小", "empty_title_scale", 70, 160, 100);
         addSlider(fonts, "自定义标题栏文本透明度", "empty_title_alpha", 100, 100);
-        addSlider(fonts, "自定义内容栏文本大小", "empty_content_scale", 30, 250, 100);
+        addSlider(fonts, "自定义内容栏文本大小", "empty_content_scale", 70, 160, 100);
         addSlider(fonts, "自定义内容栏文本透明度", "empty_content_alpha", 100, 100);
         addItalicMode(fonts);
 

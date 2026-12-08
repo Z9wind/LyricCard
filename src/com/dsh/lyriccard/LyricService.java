@@ -36,11 +36,6 @@ import java.util.concurrent.Executors;
 public class LyricService extends Service {
     private static final String CHANNEL = "lyriccard_fg";
     private static final int NOTIFY_ID = 0x4c47;
-    private static final boolean DEBUG_PERF = false;
-    private String lastNotifyTitle = null;
-    private String lastNotifyText = null;
-    private long lastOverflowLogAt = -60000L;
-
     private static final long TICK_MS = 250;
     private static final long WIDGET_MS = 200;
 
@@ -66,26 +61,7 @@ public class LyricService extends Service {
     private String providerLine = null;
     /** 当前 lyric 是否只是 providerLine 的单行占位（在线歌词到位后会替换）。 */
     private boolean lyricIsProviderLine = false;
-    private final java.util.concurrent.ThreadPoolExecutor lyricIo =
-            new java.util.concurrent.ThreadPoolExecutor(2, 2, 30L,
-                    java.util.concurrent.TimeUnit.SECONDS,
-                    new java.util.concurrent.ArrayBlockingQueue<Runnable>(1));
-    private long fetchGeneration = 0L;
-    private String fetchingKey = null;
-    private java.util.concurrent.Future<?> fetchFuture;
-    private LyricsFetcher.FetchToken fetchToken;
-    private boolean lyricServiceDestroyed = false;
-
-    private void cancelOnlineFetch() {
-        fetchGeneration++;
-        LyricsFetcher.FetchToken oldToken = fetchToken;
-        if (oldToken != null) oldToken.cancel();
-        if (fetchFuture != null) fetchFuture.cancel(true);
-        lyricIo.purge();
-        fetchToken = null;
-        fetchFuture = null;
-        fetchingKey = null;
-    }
+    private boolean fetching = false;
 
     private long lastPos = 0;
     private long lastWidgetAt = 0;
@@ -144,7 +120,6 @@ public class LyricService extends Service {
             else registerReceiver(visibilityReceiver, f);
         } catch (Throwable ignored) {}
         createChannel();
-        lyricIo.allowCoreThreadTimeOut(true);
         registerSizeReceiver();
         // 设置变化（斜体、字号、对齐、配色等）需要让小组件重建。
         try {
@@ -155,10 +130,18 @@ public class LyricService extends Service {
                             lastCap = -1;
                             // 对齐方式要立刻跟着动，不能等下一个 250ms tick
                             if ("cover_color".equals(key)) {
-                                requestAudioRefresh();
+                                audioHandler.post(new Runnable() {
+                                    @Override public void run() {
+                                        try { updateAudioLine(true); } catch (Throwable ignored) {}
+                                    }
+                                });
                             }
                             if (key != null && key.startsWith("audio_line_")) {
-                                requestAudioRefresh();
+                                audioHandler.post(new Runnable() {
+                                    @Override public void run() {
+                                        try { updateAudioLine(true); } catch (Throwable ignored) {}
+                                    }
+                                });
                             }
                             if ("align".equals(key)) {
                                 main.post(new Runnable() {
@@ -178,7 +161,7 @@ public class LyricService extends Service {
         audioThread = new android.os.HandlerThread("lyric-audio-line");
         audioThread.start();
         audioHandler = new android.os.Handler(audioThread.getLooper());
-        reconcileAudioLoop();
+        audioHandler.postDelayed(audioTick, 200);
         try {
             android.content.IntentFilter rf = new android.content.IntentFilter("com.dsh.lyriccard.REFRESH");
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(refreshReceiver, rf, Context.RECEIVER_EXPORTED);
@@ -240,27 +223,10 @@ public class LyricService extends Service {
     @Override
     public void onDestroy() {
         running = false;
-        audioLoopDestroyed = true;
-        try {
-            android.os.Handler h = audioHandler;
-            if (h != null) {
-                h.removeCallbacks(audioTick);
-                h.removeCallbacks(reconcileAudioTask);
-                h.removeCallbacks(audioConfigRefresh);
-                h.post(new Runnable() {
-                    @Override public void run() {
-                        AudioLineRenderer.clearThreadCache();
-                    }
-                });
-            }
-        } catch (Throwable ignored) {}
         try { if (isForeground) stopForeground(true); } catch (Throwable ignored) {}
         isForeground = false;
         try { LyriconBridge.get(this).unregister(); } catch (Throwable ignored) {}
         try { unregisterReceiver(visibilityReceiver); } catch (Throwable ignored) {}
-        lyricServiceDestroyed = true;
-        cancelOnlineFetch();
-        lyricIo.shutdownNow();
         main.removeCallbacksAndMessages(null);
         io.shutdownNow();
         if (msm != null && sessionsListener != null) {
@@ -419,9 +385,7 @@ public class LyricService extends Service {
     };
 
     /** 日志已关闭，避免占用存储和内存。 */
-    private void dbg(String msg) {
-        if (DEBUG_PERF) android.util.Log.i("LyricDebug", msg);
-    }
+    private void dbg(String msg) { android.util.Log.i("LyricDebug", msg); }
 
     private void registerSizeReceiver() {
         try {
@@ -429,11 +393,13 @@ public class LyricService extends Service {
                 @Override public void onReceive(Context c, Intent i) {
                     sizeW = i.getIntExtra("w", 0);
                     sizeH = i.getIntExtra("h", 0);
-                    contentRootWidthPx = i.getIntExtra("cw", 0);
-                    contentRootHeightPx = i.getIntExtra("ch", 0);
                     // 卡片尺寸变了要按新宽度重排音频线条数，避免整体被拉伸
                     if (audioHandler != null) {
-                        requestAudioRefresh();
+                        audioHandler.post(new Runnable() {
+                            @Override public void run() {
+                                try { updateAudioLine(true); } catch (Throwable ignored) {}
+                            }
+                        });
                     }
                     android.util.Log.i("LyricCardSize", "recv=" + sizeW + "x" + sizeH);
                 }
@@ -575,25 +541,6 @@ public class LyricService extends Service {
     private int lastItalicMode = -1;
     private boolean lastNeutral = false;
     private int lastLayoutId = 0;
-    private static int contentRootWidthPx = 0;
-    private static int contentRootHeightPx = 0;
-    private int audioConfigVersion = 0;
-
-    private final Runnable audioConfigRefresh = new Runnable() {
-        @Override public void run() {
-            try { updateAudioLine(true); } catch (Throwable ignored) {}
-        }
-    };
-
-    private void requestAudioRefresh() {
-        audioConfigVersion++;
-        android.os.Handler h = audioHandler;
-        if (h == null) return;
-        h.removeCallbacks(audioConfigRefresh);
-        h.postDelayed(audioConfigRefresh, 60L);
-        lastPushKey = "";
-        lastCap = -1;
-    }
     private long lastAudioStaticAt = 0;
     private volatile int lastPlayState = android.media.session.PlaybackState.STATE_NONE;
     private float[] audioAmps;
@@ -610,8 +557,6 @@ public class LyricService extends Service {
         String lyricInfo = null;
         String providerLine = null;
         android.graphics.Bitmap art = null;
-        long durationMs = 0L;
-        String playbackPkg = "";
     }
 
     /** MediaController 的 Binder 调用在播放器卡顿时会阻塞，绝不能放主线程。 */
@@ -646,11 +591,9 @@ public class LyricService extends Service {
                         }
                     }
                 }
-                s.durationMs = Math.max(0L, md.getLong(MediaMetadata.METADATA_KEY_DURATION));
                 s.art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
                 if (s.art == null) s.art = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
             }
-            try { s.playbackPkg = act.getPackageName(); } catch (Throwable ignored) {}
             if (ps != null) {
                 s.st = ps.getState();
                 s.pos = ps.getPosition();
@@ -788,7 +731,7 @@ public class LyricService extends Service {
                 lyricIsProviderLine = true;
             }
             if ((lyric == null || lyricIsProviderLine) && !t.isEmpty() && onlineEnabled()) {
-                fetchOnline(t, a, snap.durationMs, key, lyricInfo, snap.playbackPkg);
+                fetchOnline(t, a, 0, key, lyricInfo, active == null ? null : active.getPackageName());
             }
         } else if (providerLine != null && (lyric == null || lyricIsProviderLine)) {
             // 同一首歌内逐句更新单行占位，不重置已有歌词。
@@ -801,7 +744,7 @@ public class LyricService extends Service {
         if ((lyric == null || lyricIsProviderLine) && !t.isEmpty() && onlineEnabled()
                 && SystemClock.elapsedRealtime() - lastFetchTry > 15000) {
             lastFetchTry = SystemClock.elapsedRealtime();
-            fetchOnline(t, a, snap.durationMs, key, lyricInfo, snap.playbackPkg);
+            fetchOnline(t, a, 0, key, lyricInfo, active == null ? null : active.getPackageName());
         }
 
         long displayPos;
@@ -820,28 +763,15 @@ public class LyricService extends Service {
         try {
             boolean fg = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("foreground", true);
             boolean want = st == PlaybackState.STATE_PLAYING && fg;
-            String nt = t.isEmpty() ? "LyricCard" : t;
-            String na = a;
             if (want && !isForeground) {
-                startForeground(NOTIFY_ID, buildNotification(nt, na));
+                startForeground(NOTIFY_ID, buildNotification(t.isEmpty() ? "LyricCard" : t, a));
                 isForeground = true;
-                lastNotifyTitle = nt;
-                lastNotifyText = na;
             } else if (want && isForeground) {
-                if (!android.text.TextUtils.equals(nt, lastNotifyTitle)
-                        || !android.text.TextUtils.equals(na, lastNotifyText)) {
-                    NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                    if (nm != null) {
-                        nm.notify(NOTIFY_ID, buildNotification(nt, na));
-                        lastNotifyTitle = nt;
-                        lastNotifyText = na;
-                    }
-                }
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) nm.notify(NOTIFY_ID, buildNotification(t.isEmpty() ? "LyricCard" : t, a));
             } else if (!want && isForeground) {
                 stopForeground(true);
                 isForeground = false;
-                lastNotifyTitle = null;
-                lastNotifyText = null;
             }
         } catch (Throwable ignored) {}
     }
@@ -861,59 +791,35 @@ public class LyricService extends Service {
         return sp.getBoolean("online", false) || sp.getBoolean("compat", false);
     }
 
-    private void fetchOnline(final String t, final String a, final long dur,
-                             final String key, final String info, final String pkg) {
-        if (lyricServiceDestroyed || !onlineEnabled()) return;
-        final String requestKey = nz(pkg) + "\u0001" + t + "\u0001" + a + "\u0001"
-                + Math.max(0L, dur);
-        if (requestKey.equals(fetchingKey) && fetchFuture != null && !fetchFuture.isDone()) {
-            return;
-        }
-        cancelOnlineFetch();
-        final long generation = fetchGeneration;
-        final LyricsFetcher.FetchToken token = new LyricsFetcher.FetchToken();
-        fetchToken = token;
-        fetchingKey = requestKey;
-        lastFetchTry = SystemClock.elapsedRealtime();
-        try {
-            fetchFuture = lyricIo.submit(new Runnable() {
-                @Override public void run() {
-                    final Lyric l = LyricsFetcher.fetch(t, a, dur, pkg, token);
-                    main.post(new Runnable() {
-                        @Override public void run() {
-                            if (lyricServiceDestroyed || token.cancelled) return;
-                            if (generation != fetchGeneration) return;
-                            fetchingKey = null;
-                            fetchFuture = null;
-                            fetchToken = null;
-                            if (!onlineEnabled()) return;
-                            if (!key.equals(lyricKey)) return;
-                            if (l != null && !l.isEmpty()) {
-                                lyric = l;
-                                lyricIsProviderLine = false;
-                            } else if (info != null && !info.isEmpty()) {
-                                try {
-                                    Lyric fallback = Lyric.parseLyricInfo(info);
-                                    if (fallback != null && !fallback.isEmpty()) lyric = fallback;
-                                } catch (Throwable ignored) {}
-                            } else {
-                                return;
-                            }
-                            lastIndex = -2;
-                            flipInit = false;
-                            lastPushKey = "";
-                            pushWidget(lastPos);
+    private void fetchOnline(final String t, final String a, final long dur, final String key, final String info, final String pkg) {
+        if (fetching) return;
+        fetching = true;
+        io.execute(new Runnable() {
+            @Override public void run() {
+                final Lyric l = LyricsFetcher.fetch(t, a, dur, pkg);
+                dbg("fetch t=" + t + " a=" + a + " l=" + (l == null ? "null" : String.valueOf(l.lines.size())));
+                main.post(new Runnable() {
+                    @Override public void run() {
+                        fetching = false;
+                        if (!key.equals(lyricKey)) return;
+                        if (l != null && !l.isEmpty()) {
+                            lyric = l;
+                            lyricIsProviderLine = false;
+                        } else if (info != null && !info.isEmpty()) {
+                            try {
+                                Lyric fallback = Lyric.parseLyricInfo(info);
+                                if (fallback != null && !fallback.isEmpty()) lyric = fallback;
+                            } catch (Throwable ignored) {}
+                        } else {
+                            return;
                         }
-                    });
-                }
-            });
-        } catch (java.util.concurrent.RejectedExecutionException e) {
-            if (generation == fetchGeneration) {
-                fetchingKey = null;
-                fetchFuture = null;
-                fetchToken = null;
+                        lastIndex = -2;
+                        flipInit = false;
+                        pushWidget(lastPos);
+                    }
+                });
             }
-        }
+        });
     }
 
     private float textHeight(float sizeDp) {
@@ -1002,175 +908,12 @@ public class LyricService extends Service {
 
     private android.os.HandlerThread audioThread;
     private android.os.Handler audioHandler;
-    private boolean shouldScheduleAudio() {
-        if (audioLoopDestroyed) return false;
-        android.content.SharedPreferences sp = getSharedPreferences("settings", MODE_PRIVATE);
-        if (!sp.getBoolean("audio_line_on", false)) return false;
-        return !sp.getBoolean("compact", false);
-    }
-
     private final Runnable audioTick = new Runnable() {
         @Override public void run() {
-            audioLoopScheduled = false;
-            if (!shouldScheduleAudio()) return;
             try { updateAudioLine(); } catch (Throwable ignored) {}
-            if (shouldScheduleAudio()) {
-                audioLoopScheduled = true;
-                audioHandler.postDelayed(this, 40L);
-            }
+            audioHandler.postDelayed(this, 40);
         }
     };
-
-    private final Runnable reconcileAudioTask = new Runnable() {
-        @Override public void run() {
-            if (!shouldScheduleAudio()) {
-                audioHandler.removeCallbacks(audioTick);
-                audioLoopScheduled = false;
-                return;
-            }
-            if (!audioLoopScheduled) {
-                audioLoopScheduled = true;
-                audioHandler.post(audioTick);
-            }
-        }
-    };
-
-    private void reconcileAudioLoop() {
-        android.os.Handler h = audioHandler;
-        if (h == null || audioLoopDestroyed) return;
-        h.removeCallbacks(reconcileAudioTask);
-        h.post(reconcileAudioTask);
-    }
-
-    private static final long AUDIO_IDS_TTL_MS = 250L;
-    private static final long AUDIO_CONFIG_TTL_MS = 250L;
-
-    private int[] audioWidgetIds = new int[0];
-    private long audioWidgetIdsAt = -250L;
-    private boolean audioLoopDestroyed = false;
-    private boolean audioLoopScheduled = false;
-    private AudioRenderConfig cachedAudioConfig;
-    private long cachedAudioConfigAt = 0L;
-    private int cachedAudioConfigVersion = -1;
-    private boolean cachedAudioConfigNoSong = false;
-    private int cachedAudioConfigSizeW = -1;
-
-    private static final class AudioRenderConfig {
-        final int version;
-        final int bitmapW;
-        final int tierPx;
-        final int tierId;
-        final int lenPct;
-        final int cornerPct;
-        final int audioAlign;
-        final int color;
-        final int bars;
-        final float thickPx2;
-        final float gapPx;
-        final float maxAmp;
-
-        AudioRenderConfig(int version, int bitmapW, int tierPx, int tierId,
-                          int lenPct, int cornerPct, int audioAlign, int color,
-                          int bars, float thickPx2, float gapPx, float maxAmp) {
-            this.version = version;
-            this.bitmapW = bitmapW;
-            this.tierPx = tierPx;
-            this.tierId = tierId;
-            this.lenPct = lenPct;
-            this.cornerPct = cornerPct;
-            this.audioAlign = audioAlign;
-            this.color = color;
-            this.bars = bars;
-            this.thickPx2 = thickPx2;
-            this.gapPx = gapPx;
-            this.maxAmp = maxAmp;
-        }
-    }
-
-    private int[] getAudioWidgetIds(AppWidgetManager mgr, boolean force) {
-        long now = SystemClock.elapsedRealtime();
-        if (force || now - audioWidgetIdsAt >= AUDIO_IDS_TTL_MS) {
-            int[] ids = mgr.getAppWidgetIds(new ComponentName(this, LyricWidgetProvider.class));
-            audioWidgetIds = ids == null ? new int[0] : ids;
-            audioWidgetIdsAt = now;
-        }
-        return audioWidgetIds;
-    }
-
-    private AudioRenderConfig buildAudioConfig(android.content.SharedPreferences sp, int version) {
-        float density = getResources().getDisplayMetrics().density;
-        int lenPct = Math.max(10, Math.min(100, sp.getInt("audio_line_length", 100)));
-        int thickDp = Math.max(1, Math.min(8, sp.getInt("audio_line_thickness", 3)));
-        int cornerPct = Math.max(0, Math.min(100, sp.getInt("audio_line_corner", 100)));
-        int gapPct = Math.max(25, Math.min(200, sp.getInt("audio_line_gap_ratio", 75)));
-        float wDp = sizeW > 0 ? Math.max(sizeW / density, 300f) : 300f;
-        int aw = Math.max(60, Math.round(wDp * density)
-                - padPx("pad_left") - padPx("pad_right"));
-        int bitmapW = Math.max(80, aw / 2);
-        float thickPx2 = Math.max(1.2f, thickDp * density / 2f * 1.15f);
-        float visibleW = bitmapW * lenPct / 100f;
-        float gapPx = thickPx2 * gapPct / 100f;
-        float pitch = thickPx2 + gapPx;
-        int bars = Math.max(0, (int) Math.floor((visibleW + gapPx) / pitch));
-        int audioAlign = Math.max(0, Math.min(2, sp.getInt("align", 1)));
-        int maxHeightDp = getAudioHeightDp(sp);
-        int tier = getAudioTierDp(sp);
-        int tierId = getAudioTierId(tier);
-        int tierPx = Math.round(tier * density);
-        float maxAmp = maxHeightDp * density;
-
-        boolean noSongState = title == null || title.isEmpty();
-        int baseColor;
-        boolean deep;
-        if (noSongState) {
-            int style = Math.max(0, Math.min(3, sp.getInt("audio_line_empty_style", 0)));
-            baseColor = style <= 1 ? readSystemAccent() : sp.getInt("cover_color", 0xFFFFD68A);
-            deep = (style == 1 || style == 3);
-        } else {
-            int style = Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0)));
-            baseColor = style <= 1 ? readSystemAccent() : sp.getInt("cover_color", 0xFFFFD68A);
-            deep = (style == 1 || style == 3);
-        }
-        if (deep) {
-            float[] hsv = new float[3];
-            android.graphics.Color.colorToHSV(baseColor | 0xFF000000, hsv);
-            baseColor = android.graphics.Color.HSVToColor(new float[]{
-                    hsv[0], Math.min(1f, hsv[1] + 0.1f), 0.45f});
-        }
-        int color = baseColor | 0xFF000000;
-        if (!deep) {
-            boolean darkBg = (sp.getBoolean("bg", true) && !sp.getBoolean("bg_tinted", false))
-                    || (sp.getBoolean("bg_tinted", false) && sp.getBoolean("bg_tint_dark", false));
-            float[] ch = new float[3];
-            android.graphics.Color.colorToHSV(color, ch);
-            ch[2] = Math.max(ch[2], darkBg ? 0.85f : 0.75f);
-            if (ch[1] > 0.15f) ch[1] = Math.max(0.35f, Math.min(1f, ch[1]));
-            color = android.graphics.Color.HSVToColor(ch);
-        }
-        return new AudioRenderConfig(version, bitmapW, tierPx, tierId, lenPct,
-                cornerPct, audioAlign, color, bars, thickPx2, gapPx, maxAmp);
-    }
-
-    private AudioRenderConfig getAudioConfig(android.content.SharedPreferences sp, boolean force) {
-        long now = SystemClock.elapsedRealtime();
-        boolean noSong = title == null || title.isEmpty();
-        boolean stale = cachedAudioConfig == null
-                || force
-                || cachedAudioConfigVersion != audioConfigVersion
-                || cachedAudioConfigNoSong != noSong
-                || cachedAudioConfigSizeW != sizeW
-                || now - cachedAudioConfigAt >= AUDIO_CONFIG_TTL_MS;
-        if (stale) {
-            AudioRenderConfig cfg = buildAudioConfig(sp, audioConfigVersion);
-            cachedAudioConfig = cfg;
-            cachedAudioConfigAt = now;
-            cachedAudioConfigVersion = audioConfigVersion;
-            cachedAudioConfigNoSong = noSong;
-            cachedAudioConfigSizeW = sizeW;
-            return cfg;
-        }
-        return cachedAudioConfig;
-    }
 
     private void updateAudioLine() { updateAudioLine(false); }
 
@@ -1197,38 +940,83 @@ public class LyricService extends Service {
                 || pst2 == android.media.session.PlaybackState.STATE_CONNECTING;
         if (!force && !playing2 && !sp.getBoolean("audio_line_always", false)) return;
         AppWidgetManager mgr = AppWidgetManager.getInstance(this);
-        int[] ids = getAudioWidgetIds(mgr, force);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(this, LyricWidgetProvider.class));
         if (ids == null || ids.length == 0) return;
-        AudioRenderConfig cfg = getAudioConfig(sp, force);
-        int bars = cfg.bars;
-        if (audioAmps == null || audioAmps.length != bars
-                || audioTargets == null || audioTargets.length != bars) {
-            float[] oldAmps = audioAmps;
-            float[] oldTargets = audioTargets;
+        float density = getResources().getDisplayMetrics().density;
+        // 宽度下限 300dp：和重装后的默认值一致，避免缩卡时用偏小的宽度把线拉伸变粗
+        float wDp = sizeW > 0 ? Math.max(sizeW / density, 300f) : 300f;
+        int lenPct = Math.max(10, Math.min(100, sp.getInt("audio_line_length", 100)));
+        int aw = Math.max(60, Math.round(wDp * density) - padPx("pad_left") - padPx("pad_right"));
+        int thickDp = Math.max(1, Math.min(8, sp.getInt("audio_line_thickness", 3)));
+        // 播放中用外观里的四档取色；无歌/暂停时用自定义文本里的两项取色
+        boolean noSongState = title == null || title.isEmpty();
+        int baseColor;
+        boolean deep;
+        if (noSongState) {
+            int style = Math.max(0, Math.min(3, sp.getInt("audio_line_empty_style", 0)));
+            baseColor = style <= 1 ? readSystemAccent() : sp.getInt("cover_color", 0xFFFFD68A);
+            deep = (style == 1 || style == 3);
+        } else {
+            int style = Math.max(0, Math.min(3, sp.getInt("audio_line_style", 0)));
+            baseColor = style <= 1 ? readSystemAccent() : sp.getInt("cover_color", 0xFFFFD68A);
+            deep = (style == 1 || style == 3);
+        }
+        if (deep) {
+            float[] hsv = new float[3];
+            android.graphics.Color.colorToHSV(baseColor | 0xFF000000, hsv);
+            baseColor = android.graphics.Color.HSVToColor(new float[]{
+                    hsv[0], Math.min(1f, hsv[1] + 0.1f), 0.45f});
+        }
+        int color = baseColor | 0xFF000000;
+        // Material 式色调映射：保留色相，按当前背景深浅指定明度档
+        if (!deep) {
+            boolean darkBg = (sp.getBoolean("bg", true) && !sp.getBoolean("bg_tinted", false))
+                    || (sp.getBoolean("bg_tinted", false) && sp.getBoolean("bg_tint_dark", false));
+            float[] ch = new float[3];
+            android.graphics.Color.colorToHSV(color, ch);
+            // 只保证下限，原本就亮的封面保持原亮度，不会被压暗
+            ch[2] = Math.max(ch[2], darkBg ? 0.85f : 0.75f);
+            // 只有本来就有颜色的封面才提饱和度；灰封面保持中性，避免被拉到红色
+            if (ch[1] > 0.15f) ch[1] = Math.max(0.35f, Math.min(1f, ch[1]));
+            color = android.graphics.Color.HSVToColor(ch);
+        }
+        int layerH = Math.round(14 * density);
+        int bitmapW = Math.max(80, aw / 2);
+        // 条数按实际可见宽度算，保证条宽和间隙不随长度变化而变细
+        int visibleW = Math.max(30, bitmapW * lenPct / 100);
+        float thickPx2 = Math.max(1.2f, thickDp * density / 2f * 1.15f);
+        int bars = Math.max(8, (int) (visibleW / (thickPx2 * 1.75f)));
+        // 每个条的目标幅度随机挑，再平滑逼近，避免规律正弦感
+        if (audioAmps == null || audioAmps.length != bars) {
             audioAmps = new float[bars];
             audioTargets = new float[bars];
             for (int i = 0; i < bars; i++) {
-                audioAmps[i] = oldAmps != null && i < oldAmps.length
-                        ? oldAmps[i] : (float) Math.random();
-                audioTargets[i] = oldTargets != null && i < oldTargets.length
-                        ? oldTargets[i] : audioAmps[i];
+                audioAmps[i] = (float) Math.random();
+                audioTargets[i] = (float) Math.random();
             }
         }
         for (int i = 0; i < bars; i++) {
             if (Math.random() < 0.12) audioTargets[i] = (float) Math.random();
             audioAmps[i] += (audioTargets[i] - audioAmps[i]) * 0.28f;
         }
-        final int cfgVersion = audioConfigVersion;
-        if (cfg.version != cfgVersion) return;
+        int audioAlign = Math.max(0, Math.min(2, sp.getInt("align", 1)));
+        int maxHeightDp = Math.max(4, Math.min(20, sp.getInt("audio_line_height", 14)));
+        int tier = maxHeightDp <= 4 ? 4 : maxHeightDp <= 8 ? 8 : maxHeightDp <= 12 ? 12
+                : maxHeightDp <= 14 ? 14 : 20;
+        int tierId = tier == 4 ? R.id.audio_line_h4 : tier == 8 ? R.id.audio_line_h8
+                : tier == 12 ? R.id.audio_line_h12
+                : tier == 14 ? R.id.audio_line_h14 : R.id.audio_line_h20;
+        int tierPx = Math.round(tier * density);
         android.graphics.Bitmap b = AudioLineRenderer.render(
-                cfg.bitmapW, cfg.tierPx, cfg.thickPx2, cfg.color, audioAmps,
-                cfg.lenPct, cfg.audioAlign, cfg.maxAmp, cfg.gapPx, cfg.cornerPct);
+                bitmapW, tierPx, thickPx2, color, audioAmps,
+                lenPct, audioAlign, maxHeightDp * density);
         if (b == null) return;
         try {
             RemoteViews rv = new RemoteViews(getPackageName(),
                     lastLayoutId != 0 ? lastLayoutId : R.layout.widget_lyric);
-            rv.setImageViewBitmap(cfg.tierId, b);
-            if (cfgVersion != audioConfigVersion) return; // 配置已变，丢弃过期帧
+            rv.setImageViewBitmap(tierId, b);
+            int[] allTiers = {R.id.audio_line_h4, R.id.audio_line_h8, R.id.audio_line_h12, R.id.audio_line_h14, R.id.audio_line_h20};
+            for (int tid : allTiers) rv.setViewVisibility(tid, tid == tierId ? View.VISIBLE : View.GONE);
             mgr.partiallyUpdateAppWidget(ids, rv);
         } catch (Throwable ignored) {}
     }
@@ -1265,18 +1053,6 @@ public class LyricService extends Service {
                 + "|" + csp.getInt("border_alpha", 63) + "|" + csp.getInt("row_offset_cn", 5)
                 + "|" + csp.getInt("row_offset_foreign", 5)
                 + "|" + csp.getInt("artist_gap", 8)
-                + "|" + csp.getInt("font_scale", 100)
-                + "|" + csp.getInt("title_font_scale", 100)
-                + "|" + csp.getInt("artist_font_scale", 100)
-                + "|" + csp.getInt("lyric_font_scale", 100)
-                + "|" + csp.getInt("lyric_prev_scale", 100)
-                + "|" + csp.getInt("lyric_cur_scale", 100)
-                + "|" + csp.getInt("lyric_trans_scale", 100)
-                + "|" + csp.getInt("lyric_next_scale", 100)
-                + "|" + csp.getInt("empty_title_scale", 100)
-                + "|" + csp.getInt("empty_content_scale", 100)
-                + "|" + csp.getInt("line_spacing", 100)
-                + "|" + csp.getBoolean("compact", false)
                 + "|" + csp.getInt("title_alpha", 100) + "|" + csp.getInt("artist_alpha", 100)
                 + "|" + csp.getInt("empty_title_alpha", 100) + "|" + csp.getInt("empty_content_alpha", 100)
                 + "|" + csp.getInt("line_spacing", 100)
@@ -1378,87 +1154,38 @@ public class LyricService extends Service {
         int lyricScale = fsp.getInt("lyric_font_scale", 100);
         int emptyTitleScale = fsp.getInt("empty_title_scale", 100);
         int emptyContentScale = fsp.getInt("empty_content_scale", 100);
-        scale *= fontFactor(fontScale);
+        scale *= Math.max(0.7f, Math.min(1.6f, fontScale / 100f));
         boolean noSong = title == null || title.isEmpty();
-        float titleFactor = fontFactor(noSong ? emptyTitleScale : titleScale);
-        float artistFactor = fontFactor(artistScale);
-        float lyricFactor = fontFactor(noSong ? emptyContentScale : lyricScale);
+        float titleFactor = (noSong ? emptyTitleScale : titleScale) / 100f;
+        float artistFactor = artistScale / 100f;
+        float lyricFactor = (noSong ? emptyContentScale : lyricScale) / 100f;
         float rowScale = scale;
         float lineH = textHeight(17f);
         float titleH = textHeight(13 * rowScale) * titleLines(title, w, rowScale);
         float artistH = textHeight(10 * rowScale);
         float transH = trans.isEmpty() ? 0 : textHeight(11 * rowScale);
         float head = titleH + artistH + 10;
+        int rows = (int) ((h - head - 10 - transH) / lineH);
+        rows = Math.max(1, Math.min(24, rows));
+        // 用户自定义行数偏移：滑块 0..10，5 表示默认（偏移 0）
         android.content.SharedPreferences rsp = getSharedPreferences("settings", MODE_PRIVATE);
-        boolean tight = rsp.getBoolean("compact", false);
-        boolean songHasTrans = lyric != null && lyric.trans != null && !lyric.trans.isEmpty();
-
-        float dens = getResources().getDisplayMetrics().density;
-        int widgetWpx = sizeW > 0 ? sizeW : Math.round(w * dens);
-        int widgetHpx = sizeH > 0 ? sizeH : Math.round(h * dens);
-        int contentWpx;
-        int contentHpx;
-        String sizeSource;
-        if (contentRootWidthPx > 0 && contentRootHeightPx > 0) {
-            contentWpx = Math.max(1,
-                    contentRootWidthPx - padPx("pad_left") - padPx("pad_right"));
-            contentHpx = Math.max(0,
-                    contentRootHeightPx - padPx("pad_top") - padPx("pad_bottom"));
-            sizeSource = "content";
-        } else {
-            contentWpx = Math.max(1, widgetWpx - padPx("pad_left") - padPx("pad_right"));
-            contentHpx = Math.max(0, widgetHpx - padPx("pad_top") - padPx("pad_bottom"));
-            sizeSource = "host";
-        }
-
-        int rows;
-        if (tight) {
-            rows = (int) ((h - head - 10 - transH) / lineH);
-            rows = Math.max(1, Math.min(24, rows));
-        } else {
-            rows = detectSafeRows(cur, trans, title, artist, lyric, idx, w, contentWpx,
-                    contentHpx, scale, titleFactor, artistFactor, lyricFactor, rsp, songHasTrans,
-                    itTitle, itArtist, itPrev, itNext, itTrans, itCurrent,
-                    audioVisibleNow(rsp));
-        }
         if (rsp.getBoolean("row_offset_half", false)) {
+            // 从 0.5 行步长迁回 1 行步长
             int old = rsp.getInt("row_offset", 10);
-            rsp.edit().putInt("row_offset", Math.round(old / 2f))
-                    .putBoolean("row_offset_half", false).apply();
+            rsp.edit().putInt("row_offset", Math.round(old / 2f)).putBoolean("row_offset_half", false).apply();
         }
-        String rowKey = songHasTrans ? "row_offset_foreign" : "row_offset_cn";
+        boolean hasTranslation = lyric != null && lyric.trans != null && !lyric.trans.isEmpty();
+        String rowKey = hasTranslation ? "row_offset_foreign" : "row_offset_cn";
         int rowOff = Math.max(0, Math.min(10, rsp.getInt(rowKey, 5))) - 5;
-        rows = Math.max(tight ? 1 : 0, Math.min(24, rows + rowOff));
-        if (!songHasTrans && !tight && rows > 0) rows = Math.min(24, rows + 2);
-        if (!tight) {
-            rows = clampRowsToFit(rows, cur, trans, title, artist, lyric, idx, w,
-                    contentWpx, contentHpx, scale, titleFactor, artistFactor, lyricFactor,
-                    rsp, songHasTrans, itTitle, itArtist, itPrev, itNext, itTrans, itCurrent,
-                    audioVisibleNow(rsp));
-        }
-        if (!tight) {
-            int limitPx2 = Math.max(0, contentHpx - Math.round(1f * dens));
-            int reqPx = simulateHeight(rows, cur, trans, title, artist, lyric, idx, w,
-                    contentWpx, scale, titleFactor, artistFactor, lyricFactor,
-                    rsp, songHasTrans, itTitle, itArtist, itPrev, itNext, itTrans,
-                    itCurrent, audioVisibleNow(rsp));
-            if (DEBUG_PERF) {
-                android.util.Log.i("LyricCardAutoFit", "final rows=" + rows + " cap=" + (rows + 1)
-                        + " required=" + reqPx + " available=" + limitPx2
-                        + " overflow=" + Math.max(0, reqPx - limitPx2)
-                        + " sizeSource=" + sizeSource + " compact=" + tight);
-            }
-            if (rows == 0 && reqPx > limitPx2) {
-                long nowLog = SystemClock.elapsedRealtime();
-                if (nowLog - lastOverflowLogAt >= 60000L) {
-                    lastOverflowLogAt = nowLog;
-                    android.util.Log.w("LyricCardAutoFit",
-                            "mandatoryOverflowPx=" + (reqPx - limitPx2)
-                                    + " required=" + reqPx + " available=" + limitPx2);
-                }
-            }
-        }
-        int cap = Math.max(1, rows + 1);        int n = (lyric == null) ? 0 : lyric.lines.size();
+        rows = Math.max(1, Math.min(24, rows + rowOff));
+        boolean tight = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("compact", false);
+        // 有用整首翻译时走原布局；无翻译时底部没有翻译行，多给两行容量，
+        // 再用空行把当前行推到卡片垂直中心。紧凑模式保持原有单行格局。
+        boolean songHasTrans = lyric != null && lyric.trans != null && !lyric.trans.isEmpty();
+        if (!songHasTrans && !tight) rows = Math.min(24, rows + 2);
+
+        int cap = Math.max(1, rows + 1);
+        int n = (lyric == null) ? 0 : lyric.lines.size();
         android.graphics.Paint mp2 = new android.graphics.Paint();
         mp2.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11 * rowScale,
                 getResources().getDisplayMetrics()));
@@ -1471,7 +1198,7 @@ public class LyricService extends Service {
         if (idx >= 0 && n > 0) {
             int curNeed = lineCount(mp2, cur, availW);
             int curShow = tight ? Math.min(curNeed, 2) : 8;
-            int rem = (!tight && rows == 0) ? 0 : Math.max(0, cap - Math.min(curNeed, 8));
+            int rem = Math.max(0, cap - Math.min(curNeed, 8));
             int upAvail = 0;
             for (int i = idx - 1; i >= 0 && (idx - i) <= 10; i--) {
                 upAvail += lineCount(mp2, lyric.lines.get(i).text, availW);
@@ -1517,7 +1244,7 @@ public class LyricService extends Service {
             int downCount = used;
             // 无翻译且上方有歌词时，用空行补平上下，让当前行落在卡片垂直中心；
             // 前奏/歌曲开头（上方没有歌词）不填充，保持贴顶。
-            if (rows > 0 && !songHasTrans && !tight && upAvail > 0) {
+            if (!songHasTrans && !tight && upAvail > 0) {
                 float lineH11 = textHeight(11f);
                 float ratio = lineH / lineH11;
                 // 上下可用空间换算成 11sp 行，保证填充不会把内容推出卡片
@@ -1622,7 +1349,11 @@ public class LyricService extends Service {
             boolean audioOn = sp.getBoolean("audio_line_on", false) && (audioAlways || playingNow)
                     && !sp.getBoolean("compact", false);
             int[] allTiers = {R.id.audio_line_h4, R.id.audio_line_h8, R.id.audio_line_h12, R.id.audio_line_h14, R.id.audio_line_h20};
-            int visId = getAudioTierId(getAudioTierDp(sp));
+            int hDp = Math.max(4, Math.min(14, sp.getInt("audio_line_height", 14)));
+            int tier2 = hDp <= 4 ? 4 : hDp <= 8 ? 8 : hDp <= 12 ? 12 : hDp <= 14 ? 14 : 20;
+            int visId = tier2 == 4 ? R.id.audio_line_h4 : tier2 == 8 ? R.id.audio_line_h8
+                    : tier2 == 12 ? R.id.audio_line_h12
+                    : tier2 == 14 ? R.id.audio_line_h14 : R.id.audio_line_h20;
 
             for (int tid : allTiers) {
                 rv.setViewVisibility(tid, audioOn && tid == visId ? View.VISIBLE : View.GONE);
@@ -1677,10 +1408,10 @@ public class LyricService extends Service {
             }
 
         } catch (Throwable ignored) {}
-        float prevF = fontFactor(sp.getInt("lyric_prev_scale", 100));
-        float curF = fontFactor(sp.getInt("lyric_cur_scale", 100));
-        float transF = fontFactor(sp.getInt("lyric_trans_scale", 100));
-        float nextF = fontFactor(sp.getInt("lyric_next_scale", 100));
+        float prevF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_prev_scale", 100) / 100f));
+        float curF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_cur_scale", 100) / 100f));
+        float transF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_trans_scale", 100) / 100f));
+        float nextF = Math.max(0.5f, Math.min(2f, sp.getInt("lyric_next_scale", 100) / 100f));
         rv.setTextViewTextSize(R.id.line_prev, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
         rv.setTextViewTextSize(R.id.line_prev2, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
         rv.setTextViewTextSize(R.id.line_prev3, TypedValue.COMPLEX_UNIT_SP, 11 * scale * lyricFactor * prevF);
@@ -1771,254 +1502,6 @@ public class LyricService extends Service {
                 else mgr.partiallyUpdateAppWidget(id, rv);
             } catch (Throwable ignored) {}
         }
-    }
-
-    // ===== 3.3.8 防裁切容量检测（仅普通模式） =====
-    private boolean audioVisibleNow(android.content.SharedPreferences rsp) {
-        if (!rsp.getBoolean("audio_line_on", false)) return false;
-        if (rsp.getBoolean("compact", false)) return false;
-        int ps = lastPlayState;
-        boolean playing = ps == android.media.session.PlaybackState.STATE_PLAYING
-                || ps == android.media.session.PlaybackState.STATE_BUFFERING
-                || ps == android.media.session.PlaybackState.STATE_CONNECTING;
-        return rsp.getBoolean("audio_line_always", false) || playing;
-    }
-
-    private static float fontFactor(int percent) {
-        return Math.max(0.3f, Math.min(2.5f, percent / 100f));
-    }
-
-    private static int getAudioHeightDp(android.content.SharedPreferences sp) {
-        return Math.max(4, Math.min(20, sp.getInt("audio_line_height", 14)));
-    }
-
-    private static int getAudioTierDp(android.content.SharedPreferences sp) {
-        int h = getAudioHeightDp(sp);
-        return h <= 4 ? 4 : h <= 8 ? 8 : h <= 12 ? 12 : h <= 14 ? 14 : 20;
-    }
-
-    private static int getAudioTierId(int tier) {
-        switch (tier) {
-            case 4: return R.id.audio_line_h4;
-            case 8: return R.id.audio_line_h8;
-            case 12: return R.id.audio_line_h12;
-            case 14: return R.id.audio_line_h14;
-            default: return R.id.audio_line_h20;
-        }
-    }
-
-    private static final class TextMeasure {
-        final int heightPx;
-
-        TextMeasure(int heightPx) { this.heightPx = heightPx; }
-    }
-
-    private final java.util.LinkedHashMap<String, TextMeasure> fitCache =
-            new java.util.LinkedHashMap<String, TextMeasure>(64, 0.75f, true) {
-                @Override protected boolean removeEldestEntry(
-                        java.util.Map.Entry<String, TextMeasure> e) {
-                    return size() > 256;
-                }
-            };
-
-    private TextMeasure measureText(CharSequence text, float sp, int widthPx, int maxLines,
-                                    boolean bold, int extraPx) {
-        StringBuilder spanKey = new StringBuilder();
-        if (text instanceof android.text.Spanned) {
-            android.text.Spanned sp2 = (android.text.Spanned) text;
-            for (Object o : sp2.getSpans(0, sp2.length(), Object.class)) {
-                spanKey.append(o.getClass().getSimpleName()).append(':')
-                        .append(sp2.getSpanStart(o)).append(':')
-                        .append(sp2.getSpanEnd(o)).append(':')
-                        .append(sp2.getSpanFlags(o)).append(';');
-            }
-        }
-        String key = (text == null ? "" : text.toString()) + "|" + spanKey + "|" + sp + "|" + widthPx + "|"
-                + maxLines + "|" + bold + "|" + extraPx + "|"
-                + getResources().getConfiguration().fontScale + "|"
-                + getResources().getDisplayMetrics().densityDpi;
-        TextMeasure hit = fitCache.get(key);
-        if (hit != null) return hit;
-        TextMeasure r;
-        try {
-            android.widget.TextView tv = new android.widget.TextView(this);
-            tv.setText(text == null ? "" : text);
-            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT,
-                    bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            tv.setIncludeFontPadding(true);
-            tv.setSingleLine(false);
-            tv.setMaxLines(Math.max(1, maxLines));
-            tv.setEllipsize(null);
-            tv.setLineSpacing(0f, 1f);
-            tv.setPadding(0, extraPx, 0, extraPx);
-            tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(
-                            Math.max(1, widthPx), android.view.View.MeasureSpec.EXACTLY),
-                    android.view.View.MeasureSpec.makeMeasureSpec(
-                            0, android.view.View.MeasureSpec.UNSPECIFIED));
-            r = new TextMeasure(tv.getMeasuredHeight());
-        } catch (Throwable t) {
-            r = new TextMeasure(Math.round(sp
-                    * getResources().getDisplayMetrics().scaledDensity
-                    * 1.25f * Math.max(1, maxLines)));
-        }
-        fitCache.put(key, r);
-        return r;
-    }
-
-    /** 按 3.3.3 的分配规则模拟候选容量，返回真实总高度（px）。 */
-    private int simulateHeight(int rows, String cur, String trans, String title, String artist,
-                               Lyric lyric, int idx, int w, int contentWidthPx, float scale,
-                               float titleFactor, float artistFactor, float lyricFactor,
-                               android.content.SharedPreferences rsp, boolean songHasTrans,
-                               boolean itTitle, boolean itArtist, boolean itPrev,
-                               boolean itNext, boolean itTrans, boolean itCurrent,
-                               boolean audioVisible) {
-        float density = getResources().getDisplayMetrics().density;
-        int widthPx = Math.max(1, contentWidthPx);
-        float prevF = fontFactor(rsp.getInt("lyric_prev_scale", 100));
-        float curF = fontFactor(rsp.getInt("lyric_cur_scale", 100));
-        float transF = fontFactor(rsp.getInt("lyric_trans_scale", 100));
-        float nextF = fontFactor(rsp.getInt("lyric_next_scale", 100));
-        int lsPct = Math.max(100, Math.min(200, rsp.getInt("line_spacing", 100)));
-        int extraPx = Math.round((lsPct - 100) / 100f * 8f * density);
-        int rowPad = extraPx / 2;
-        float titleSp = 13f * scale * titleFactor;
-        float artistSp = 10f * scale * artistFactor;
-        float curSp = 17f * scale * lyricFactor * curF;
-        float prevSp = 11f * scale * lyricFactor * prevF;
-        float nextSp = 11f * scale * lyricFactor * nextF;
-        float transSp = 11f * scale * lyricFactor * transF;
-        int margin1 = Math.round(2f * density);
-
-        android.graphics.Paint mp = new android.graphics.Paint();
-        mp.setTextSize(android.util.TypedValue.applyDimension(
-                android.util.TypedValue.COMPLEX_UNIT_SP, 11 * scale,
-                getResources().getDisplayMetrics()));
-        float availW = dpToPx(w) - dpToPx(28);
-
-        int total = 0;
-        total += measureText(italic(title.isEmpty() ? "" : title, itTitle), titleSp,
-                widthPx, 3, false, 0).heightPx;
-        total += extraPx; // 实际渲染 title 的底部行距 padding
-        total += measureText(italic(artist, itArtist), artistSp, widthPx, 3, false, 0).heightPx;
-        int artistGap = Math.max(0, Math.min(30, rsp.getInt("artist_gap", 8)));
-        int gapPx = Math.round(artistGap * density);
-        total += gapPx;
-        if (audioVisible) total += Math.round(getAudioTierDp(rsp) * density);
-
-        int curNeed = lineCount(mp, cur, availW);
-        // 普通模式下实际渲染 text_a/b 的 maxLines 固定为 8
-        total += measureText(italic(cur, itCurrent), curSp, widthPx, 8, true, rowPad).heightPx
-                + margin1;
-        if (trans != null && !trans.isEmpty()) {
-            total += measureText(italic(trans, itTrans), transSp, widthPx, 3, false, rowPad).heightPx
-                    + margin1;
-        } else {
-            total += margin1; // 无翻译时翻译容器本身仍占 2dp margin
-        }
-
-        if (rows == 0) return total;
-        int n = lyric == null ? 0 : lyric.lines.size();
-        if (idx >= 0 && n > 0) {
-            int cap = Math.max(1, rows + 1);
-            int rem = Math.max(0, cap - Math.min(curNeed, 8));
-            int upAvail = 0;
-            for (int i = idx - 1; i >= 0 && (idx - i) <= 10; i--) {
-                upAvail += lineCount(mp, lyric.lines.get(i).text, availW);
-            }
-            int downAvail = 0;
-            for (int i = idx + 1; i < n && (i - idx) <= 10; i++) {
-                downAvail += lineCount(mp, lyric.lines.get(i).text, availW);
-            }
-            int upBudget = Math.min(rem / 2, upAvail);
-            int downBudget = Math.min(rem - upBudget, downAvail);
-            int upUsed = 0, downUsed = 0;
-            int upLines = 0, downLines = 0;
-            for (int i = idx - 1; i >= 0 && upUsed < 16 && upBudget > 0; i--, upUsed++) {
-                String t = lyric.lines.get(i).text;
-                int show = Math.min(lineCount(mp, t, availW), upBudget);
-                if (show <= 0) break;
-                int m = (upUsed == 0) ? margin1 : 0; // 仅 line_prev 有 2dp margin
-                total += measureText(italic(t, itPrev), prevSp, widthPx, show, false, rowPad).heightPx
-                        + m;
-                upBudget -= show;
-                upLines += show;
-            }
-            for (int i = idx + 1; i < n && downUsed < 16 && downBudget > 0; i++, downUsed++) {
-                String t = lyric.lines.get(i).text;
-                int show = Math.min(lineCount(mp, t, availW), downBudget);
-                if (show <= 0) break;
-                int m = (downUsed <= 1) ? margin1 : 0; // line_next / line_next2 有 2dp
-                total += measureText(italic(t, itNext), nextSp, widthPx, show, false, rowPad).heightPx
-                        + m;
-                downBudget -= show;
-                downLines += show;
-            }
-            if (!songHasTrans && upAvail > 0) {
-                float lineH = textHeight(17f);
-                float lineH11 = textHeight(11f);
-                float ratio = lineH11 > 0 ? lineH / lineH11 : 1f;
-                float totalUnits = Math.max(0f, rows - Math.min(curNeed, 8)) * ratio;
-                float upUnits = upLines * ratio;
-                float downUnits = downLines * ratio;
-                float spare = totalUnits - upUnits - downUnits;
-                float diff = downUnits - upUnits;
-                int fillUp = spare > 0 ? Math.round(Math.max(0f, (spare + diff) / 2f)) : 0;
-                int fillDown = spare > 0 ? Math.round(Math.max(0f, (spare - diff) / 2f)) : 0;
-                fillUp = Math.min(fillUp, 16 - upUsed);
-                fillDown = Math.min(fillDown, 16 - downUsed);
-                int blankHPrev = measureText(" ", prevSp, widthPx, 1, false, rowPad).heightPx;
-                int blankHDown = measureText(" ", nextSp, widthPx, 1, false, rowPad).heightPx;
-                total += fillUp * blankHPrev + fillDown * blankHDown;
-            }
-        }
-        return total;
-    }
-
-    private int detectSafeRows(String cur, String trans, String title, String artist,
-                               Lyric lyric, int idx, int w, int contentWidthPx,
-                               int contentHeightPx, float scale,
-                               float titleFactor, float artistFactor, float lyricFactor,
-                               android.content.SharedPreferences rsp, boolean songHasTrans,
-                               boolean itTitle, boolean itArtist, boolean itPrev,
-                               boolean itNext, boolean itTrans, boolean itCurrent,
-                               boolean audioVisible) {
-        float density = getResources().getDisplayMetrics().density;
-        int limitPx = Math.max(0, contentHeightPx - Math.round(1f * density));
-        for (int cand = 24; cand >= 0; cand--) {
-            int total = simulateHeight(cand, cur, trans, title, artist, lyric, idx, w,
-                    contentWidthPx, scale, titleFactor, artistFactor, lyricFactor,
-                    rsp, songHasTrans, itTitle, itArtist, itPrev, itNext, itTrans,
-                    itCurrent, audioVisible);
-            if (DEBUG_PERF) {
-                android.util.Log.i("LyricCardAutoFit", "cand=" + cand + " cap=" + (cand + 1)
-                        + " required=" + total + " available=" + limitPx
-                        + " overflow=" + Math.max(0, total - limitPx));
-            }
-            if (total <= limitPx) return cand;
-        }
-        return 0;
-    }
-
-    private int clampRowsToFit(int rows, String cur, String trans, String title, String artist,
-                               Lyric lyric, int idx, int w, int contentWidthPx,
-                               int contentHeightPx, float scale,
-                               float titleFactor, float artistFactor, float lyricFactor,
-                               android.content.SharedPreferences rsp, boolean songHasTrans,
-                               boolean itTitle, boolean itArtist, boolean itPrev,
-                               boolean itNext, boolean itTrans, boolean itCurrent,
-                               boolean audioVisible) {
-        float density = getResources().getDisplayMetrics().density;
-        int limitPx = Math.max(0, contentHeightPx - Math.round(1f * density));
-        int r = Math.max(0, Math.min(24, rows));
-        while (r > 0 && simulateHeight(r, cur, trans, title, artist, lyric, idx, w,
-                contentWidthPx, scale, titleFactor, artistFactor, lyricFactor,
-                rsp, songHasTrans, itTitle, itArtist, itPrev, itNext, itTrans,
-                itCurrent, audioVisible) > limitPx) {
-            r--;
-        }
-        return r;
     }
 
     /** 按卡片高度估算可放下的歌词行数（标题之外）。 */

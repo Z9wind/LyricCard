@@ -54,20 +54,7 @@ public final class LauncherModule extends XposedModule {
                     Object r = chain.proceed();
                     try {
                         android.view.View v = (android.view.View) chain.getThisObject();
-                        if (isLyricWidget(v)) {
-                            int cw = 0, ch = 0;
-                            try {
-                                int id = v.getResources().getIdentifier("content", "id", "com.dsh.lyriccard");
-                                if (id != 0) {
-                                    android.view.View content = v.findViewById(id);
-                                    if (content != null) {
-                                        cw = content.getWidth();
-                                        ch = content.getHeight();
-                                    }
-                                }
-                            } catch (Throwable ignored) {}
-                            sendSize(v.getContext(), v.getWidth(), v.getHeight(), cw, ch);
-                        }
+                        if (isLyricWidget(v)) sendSize(v.getContext(), v.getWidth(), v.getHeight());
                     } catch (Throwable ignored) {}
                     return r;
                 });
@@ -93,22 +80,20 @@ public final class LauncherModule extends XposedModule {
         }
     }
 
-    private void sendSize(android.content.Context ctx, int w, int h, int cw, int ch) {
+    private void sendSize(android.content.Context ctx, int w, int h) {
         if (w <= 0 || h <= 0) return;
-        if (w == lastW && h == lastH && cw == lastCW && ch == lastCH) return;
-        lastW = w; lastH = h; lastCW = cw; lastCH = ch;
+        if (w == lastW && h == lastH) return;
+        lastW = w; lastH = h;
         try {
             Intent i = new Intent("com.dsh.lyriccard.SIZE");
             i.setPackage("com.dsh.lyriccard");
             i.putExtra("w", w);
             i.putExtra("h", h);
-            i.putExtra("cw", cw);
-            i.putExtra("ch", ch);
             ctx.sendBroadcast(i);
         } catch (Throwable ignored) {}
     }
 
-    private static int lastW, lastH, lastCW, lastCH;
+    private static int lastW, lastH;
 
     private static volatile android.os.Messenger visMessenger;
     private static volatile boolean pendingVisible = true;
